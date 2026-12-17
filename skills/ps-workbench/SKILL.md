@@ -3,6 +3,8 @@ name: ps-workbench
 description: Inspect, edit, verify, export or recover Photoshop work via PS Atelier MCP. Skip development planning.
 ---
 
+[简体中文](SKILL.zh-CN.md) · **English**
+
 For brush search, swatches or local shelf strokes, see [brush-selection.md](brush-selection.md).
 
 For local illustration repair or layer separation consult ps-trace-layers. In a grouped Live handoff work on the separate -Paint.psd. Preserve the master.

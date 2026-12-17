@@ -2,16 +2,16 @@
 import assert from 'node:assert/strict'
 import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, copyFile, readFile, realpath, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { skillFiles } from './public-source.mjs'
 const base = 'ps-workbench'
-const split = 'ps-trace-layers'
 const folder = (root, name = base) => join(root, 'skills', name)
 export async function stageSkill(root, home) {
-  await mkdir(folder(home, split), { recursive: true })
-  await copyFile(join(folder(root, split), 'SKILL.md'), join(folder(home, split), 'SKILL.md'))
-  await mkdir(folder(home), { recursive: true })
-  for (const file of ['SKILL.md', 'recovery.md', 'brush-selection.md', 'operations.md'])
-    await copyFile(join(folder(root), file), join(folder(home), file))
+  for (const file of skillFiles) {
+    const dest = join(home, file)
+    await mkdir(dirname(dest), { recursive: true })
+    await copyFile(join(root, file), dest)
+  }
 }
 export async function checkDiscovery(rpc, home, name = base) {
   const response = await rpc('skills/list', { cwds: [home], forceReload: true })

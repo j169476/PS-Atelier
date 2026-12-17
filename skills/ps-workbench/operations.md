@@ -1,5 +1,7 @@
 # Atelier MCP operations
 
+[简体中文](operations.zh-CN.md) · **English**
+
 Work on the registered copy. Use the operator CLI only for local file enrollment, export discovery and recovery. Never send paths or arbitrary host actions through MCP.
 
 ## Local operator

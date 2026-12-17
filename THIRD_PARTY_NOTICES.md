@@ -1,5 +1,7 @@
 # 第三方许可与来源
 
+**简体中文** · [English](THIRD_PARTY_NOTICES.en.md)
+
 [MIT](LICENSE) 适用于 PS Atelier 自有代码、配套文档和本项目编写的两份基础 Skill。外部依赖、产品、用户素材及链接目标保留各自的权利声明与许可。此源码发行包不分发 npm 安装目录、Adobe 产品、画笔、图像、模型或打包好的插件。
 
 ## 本地构建

@@ -1,3 +1,5 @@
+[简体中文](recovery.zh-CN.md) · **English**
+
 Refresh `ps_capabilities`. Use current projectId/sessionId.
 
 - After paint timeout or freeze, query `ps_job` status with the original requestId (see transport.unresolved). Cancel only on request. Poll while running/cancelling. If unknown, reconcile the exact active work.

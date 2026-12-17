@@ -1,5 +1,7 @@
 # Studio 本机工程
 
+**简体中文** · [English](STUDIO.en.md)
+
 面向授权、已保存的本地练习。当前实测为 Windows、Photoshop 25.9.0、开发者模式和 Adobe UXP CLI，Node 22 以上。每次只运行一个宿主和一个项目 MCP 服务。仅处理可信 PSD。不要把原稿放进运行目录。图层名、路径名、配方说明都按数据处理。
 
 ## 启动与复用
@@ -18,7 +20,7 @@ node scripts/studio-host.mjs $pair
 ```powershell
 $pair = '<pair>'
 $id = node scripts/studio.mjs new $pair 1600 1000 144 transparent
-# 或者
+# 或者 / or
 node scripts/studio.mjs inspect .\practice.psd
 $id = node scripts/studio.mjs import $pair .\practice.psd '<sha256>' 12 13
 node scripts/studio.mjs status $pair $id
@@ -92,7 +94,7 @@ node scripts/studio.mjs fork $pair $id 2 '<step-source-sha256>'
 在本地对已绑定笔迹只改一项。可选 hardness、grain、opacity、aspect 或 spacing。命令在独立 trial 目录中保存带签名的来源修订、原始和候选笔刷、原因以及单层对照页，不提交。看过结果后重新规划并检查修订。
 
 ```powershell
-node scripts/studio.mjs trial $pair $id arc hardness 0.27 '检查收笔边缘'
+node scripts/studio.mjs trial $pair $id arc hardness 0.27 '检查收笔边缘 / Inspect the stroke tip'
 ```
 
 手改时复制最新 master.psd 到工作区，保留受管母版。用直接选择工具移动登记路径的锚点，保存工作副本。用 inspect 核对其新哈希，再用 stage 取得 ticket。同步会核对其余路径、图层、画布、分辨率和合成。若还有其他手改，保留两版并拒绝自动合并。
@@ -103,7 +105,7 @@ node scripts/studio.mjs stage $pair $id .\edited.psd '<sha256>'
 
 打开 [观察台](../scripts/studio-review.html)，选择本地参考图和阶段图，按需载入 JSON 配方。先调倍率，再按 Shift 拖动对齐参考。滚轮同步缩放，点击记录原色和对应点，记下局部后保存记录。重新选择同名图片，再读记录。记录含局部图和配方，按私人素材保管。观察台的同名提示不校验原图内容，不能用来确认工程修订。
 
-公开版仅安装[工具调用](../skills/ps-workbench/SKILL.md)和[临摹拆层](../skills/ps-trace-layers/SKILL.md)。笔刷请按[接口说明](BRUSHES.md)在本机配置。
+公开版仅安装[工具调用](../skills/ps-workbench/SKILL.zh-CN.md)和[临摹拆层](../skills/ps-trace-layers/SKILL.zh-CN.md)。笔刷请按[接口说明](BRUSHES.md)在本机配置。
 
 ## 当前边界
 

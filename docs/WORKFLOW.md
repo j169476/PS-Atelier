@@ -1,8 +1,80 @@
-# 从平面图到可接手的 PSD
+# 接入与验证
 
-在仓库根目录执行命令。首次使用请先完成 [安装](../README.md#快速上手)。仅使用你有权处理的文件。以下示例只定义一块多边形区域，便于检查拆层、合成和回滚。
+**简体中文** · [English](WORKFLOW.en.md)
 
-## 1. 把像素分给图层
+## 选择工作方式
+
+| 需求 | 入口 | 本机要求 |
+| --- | --- | --- |
+| 核对 MCP 接入和权限 | `mock` | Node.js，使用合成数据，默认关闭像素读取 |
+| PNG 拆层、蒙版、变形、修补、导出 | `atelier` | Node.js，可离线运行，不依赖 Photoshop |
+| 读取已保存 PSD、保留原生结构编辑副本 | `atelier`，原生编辑加 `--native` | 原生操作需要 Windows、Photoshop 25.9.0 和 Adobe UXP CLI |
+| 查询和试用自己的画笔 | `brushes` 或工程的 `--shelf` | 外部库使用 Python 3.10+，原生预设使用 Photoshop |
+| 在配对面板里反复修订 | `project` | [Studio 配对和恢复](STUDIO.md) |
+
+## 快速上手
+
+安装 Node.js 22 或更新版本及 npm。以下为 PowerShell 命令。也可以下载 [Release 源码包](https://github.com/j169476/PS-Atelier/releases/latest)，解压后从安装依赖这一步开始。
+
+```powershell
+git clone https://github.com/j169476/PS-Atelier.git
+Set-Location PS-Atelier
+npm.cmd ci --ignore-scripts
+npm.cmd run check:folio
+```
+
+最后一条命令使用本地生成的数据启动实际的 stdio 服务，测试局部修补、选区、变形、1,000 条笔迹、导出和断线重连。输出中的 `M27 passed` 表示离线流程通过。测试文件只写入 `runtime/`。常规用例可用 `npm.cmd test` 运行，完整测试还需要 Python 3.10+ 和创建文件链接的权限。
+
+### 登记自己的 PNG
+
+先在本机选一份你有权使用的 8 位 PNG。保留原件，登记时会创建单独的工程。
+
+```powershell
+$file = (Resolve-Path -LiteralPath '.\input.png').Path
+$hash = (node scripts/folio.mjs hash "$file" | ConvertFrom-Json).sha
+$project = node scripts/folio.mjs open "$file" $hash | ConvertFrom-Json
+$project.projectId
+node scripts/folio.mjs status $project.projectId
+```
+
+### 连接 MCP 客户端
+
+将工作目录设为仓库根目录。把下面的路径和工程 ID 换成上一步的本机值。客户端会管理进程，手动启动同一命令时它会等待标准输入。配置示例采用 [Codex MCP](https://developers.openai.com/codex/mcp/) 的 TOML 格式。
+
+```toml
+[mcp_servers.ps_atelier]
+command = "node"
+cwd = "D:/Tools/PS-Atelier"
+args = ["apps/mcp/main.mjs", "--backend", "atelier", "--run", "YOUR_PROJECT_ID", "--pixels", "region"]
+```
+
+第一次可以让助手做一次只读检查。
+
+> 读取 ps_capabilities 和 ps_inspect，说明工程类型、可写图层和当前修订。查看一处局部，列出建议保留的区域。暂不提交修改。
+
+`--pixels region` 允许读取像素，也可返回缩放后的全图。Atelier 支持写入已登记工程。需要完全隔离的接入演练时请使用 `node apps/mcp/main.mjs --backend mock --pixels none`。服务在本机运行，预览和工具结果仍可能由 MCP 客户端转发给所用的模型。请按素材授权范围选择客户端和模型。
+
+### 安装基础 Skill
+
+使用 [Codex Skills](https://developers.openai.com/codex/skills/) 时，将 [ps-workbench](../skills/ps-workbench/) 和 [ps-trace-layers](../skills/ps-trace-layers/) 两个完整目录放进目标工作区的 `.agents/skills/`。若同名目录已存在，请先比较版本。安装 Skill 和配置 MCP 是两个独立步骤。装有 Codex CLI 的机器可用下列命令在临时环境验证发现和调用。
+
+```powershell
+npm.cmd run check:skill -- --metadata
+npm.cmd run check:skill -- --region
+```
+
+## 工作边界
+
+- 平面图只能确定可见像素。被遮挡的区域需要补画，建议保留单独图层，区分原有细节和推测内容。
+- PNG 工程支持单边至多 8192 像素、面积至多 12 × 1024² 像素、输入至多 80 MiB。原生 PSD 读取限 RGB 8 位 PSD v1，面积至多 32 × 1024² 像素、文件至多 768 MiB。不同操作还有各自的预算。
+- 原生验证以 Windows 和 Photoshop 25.9.0 为准。其他版本、PSB、16 位、复杂智能对象和任意图层效果的往返兼容性未做通用保证。
+- 将 `runtime/` 当作私人工作目录。里面可能包含原图、PSD、预览、工程记录与配对材料。不要提交、分享或直接改写它。详见[本地数据与安全](../SECURITY.md)。
+
+## 拆层示例
+
+在仓库根目录执行命令。以下示例单独登记一个带分区方案的工程，可跳过前面的「登记自己的 PNG」。仅使用你有权处理的文件。
+
+### 1. 把像素分给图层
 
 准备一张宽高至少 128 像素的 8 位 PNG。先拿到哈希，再创建分区方案。下面的 PowerShell 用 UTF-8 无 BOM 保存 JSON，每次运行都使用新的本地目录。
 
@@ -27,11 +99,11 @@ $job.projectId
 node scripts/split-review.mjs $job.projectId "$dir/review.html"
 ```
 
-用浏览器在本机打开生成的 `review.html` 检查归属。该文件包含原图像素，须留在本机。用这里的工程 ID 替换 [MCP 配置](../README.md#连接-mcp-客户端)里的占位符。
+用浏览器在本机打开生成的 `review.html` 检查归属。该文件包含原图像素，须留在本机。用这里的工程 ID 替换 [MCP 配置](#连接-mcp-客户端)里的占位符。
 
 `parts` 从底到顶排列。覆盖至少半个像素的最高项取得该像素，剩余像素交给 `base`。每个像素只归一个图层，任何空分区都会被拒绝。同组图层连续排列。原图发生变化时重新计算哈希并检查区域，避免错用旧方案。
 
-## 2. 通过 MCP 检查并提交
+### 2. 通过 MCP 检查并提交
 
 1. 调用 `ps_capabilities`，保存 `projectId`、`sessionId` 和 `revision`。确认 `kind` 为 `raster`，`operations` 有 `partition`。用 `ps_inspect` 核对图层。
 2. 向 `ps_plan` 传入绑定字段、全新 UUID 格式的 `requestId` 和 `edits: [{"type":"partition"}]`。完整分区应作为登记工程的第一步。它会隐藏源层并建立互补的图层蒙版。
@@ -49,7 +121,7 @@ $export.path
 
 目录中有 `master.psd` 和 `print.png`。栅格交付 PSD 默认选择顶层的 `Hand paint · 手修`。保留母版，另存手修工作件。可直接在该层试笔，无需合并图层组。
 
-## 3. 需要 Photoshop 时
+### 3. 需要 Photoshop 时
 
 离线导出会回读 PSD 数据。若要让 Photoshop 实际打开副本，先按[原生环境](BRUSHES.md#photoshop-原生环境)准备开发服务，再运行下列命令。
 
@@ -59,10 +131,10 @@ node scripts/check-delivery.mjs "$($export.path)/master.psd" "$($export.path)/pr
 
 此命令针对本项目的栅格交付文件，检查图层、活动层、合成及宿主恢复。尺寸满足条件时，还会在一次性副本上试笔。不要对普通外来 PSD 假设存在同样的交付层。
 
-## 4. 接回手修或建立分支
+### 4. 接回手修或建立分支
 
 - 把手修副本登记到正确的基准修订。先执行 `node scripts/folio.mjs hash EDITED_PSD`，再执行 `node scripts/folio.mjs stage PROJECT_ID BASE_REVISION EDITED_SHA256 EDITED_PSD`。把返回的 token 作为 `ps_plan` 的 `hand` 字段，检查范围后再应用。
 - 需要保留两种方案时，执行 `node scripts/folio.mjs fork PROJECT_ID STEP STEP_REVISION`。使用返回的新 ID 启动独立进程。
 - 打开已有 PSD 时，直接用 `folio.mjs open` 加路径和哈希，不传分区方案。原生模式保留已有文件结构，可用命令受宿主和图层类型限制。不要将任意 PSD 转为扁平图再覆盖原件。
 
-更多参数见 [Atelier 操作表](../skills/ps-workbench/operations.md) 和 [区域算法](REGION.md)。
+更多参数见 [Atelier 操作表](../skills/ps-workbench/operations.zh-CN.md) 和 [区域算法](REGION.md)。

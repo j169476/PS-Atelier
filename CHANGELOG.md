@@ -1,5 +1,7 @@
 # 版本记录
 
+**简体中文** · [English](CHANGELOG.en.md)
+
 ## 0.31.1 · 首个公开源码版本 · 2026-12-18
 
 PS Atelier 提供本机 MCP 服务、Photoshop UXP 连接和可交接的分层 PSD 工作流。

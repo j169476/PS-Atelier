@@ -13,14 +13,17 @@ test('isolated skill staging resolves registered resources and rejects another i
   await stageSkill(root, home)
   const folder = join('skills', 'ps-workbench')
   const entry = join(home, folder, 'SKILL.md')
-  for (const file of ['SKILL.md', 'recovery.md', 'brush-selection.md', 'operations.md']) {
-    assert.deepEqual(await readFile(join(home, folder, file)), await readFile(join(root, folder, file)))
-  }
-  for (const [name, files] of [['ps-trace-layers', ['SKILL.md']]])
-    for (const f of files) {
-      const rel = join('skills', name, f)
-      assert.deepEqual(await readFile(join(home, rel)), await readFile(join(root, rel)))
+  for (const [name, files] of [
+    ['ps-workbench', ['SKILL', 'recovery', 'brush-selection', 'operations']],
+    ['ps-trace-layers', ['SKILL']],
+  ]) {
+    for (const file of files) {
+      for (const suffix of ['.md', '.zh-CN.md']) {
+        const rel = join('skills', name, file + suffix)
+        assert.deepEqual(await readFile(join(home, rel)), await readFile(join(root, rel)))
+      }
     }
+  }
   const source = await readFile(entry, 'utf8')
   const description = source
     .split('\n')

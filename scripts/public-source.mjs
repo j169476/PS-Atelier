@@ -1,29 +1,33 @@
 import assert from 'node:assert/strict'
 
-export const required = [
+// Each pair lists the Chinese reading copy and the English page, in that order.
+const guides = [
   'README.md',
-  'LICENSE',
+  'CHANGELOG.md',
+  'SECURITY.md',
   'THIRD_PARTY_NOTICES.md',
-  'package.json',
-  'package-lock.json',
+  'docs/REGION.md',
+  'docs/STUDIO.md',
+  'docs/BRUSHES.md',
+  'docs/WORKFLOW.md',
+  'docs/RELEASING.md',
+]
+const skills = [
   'skills/ps-workbench/SKILL.md',
   'skills/ps-workbench/operations.md',
   'skills/ps-workbench/recovery.md',
   'skills/ps-workbench/brush-selection.md',
   'skills/ps-trace-layers/SKILL.md',
 ]
+const skillPairs = skills.map((en) => [en.replace(/\.md$/, '.zh-CN.md'), en])
+export const skillFiles = skillPairs.flat()
+export const docPairs = [...guides.map((zh) => [zh, zh.replace(/\.md$/, '.en.md')]), ...skillPairs]
+export const required = ['LICENSE', 'package.json', 'package-lock.json', ...docPairs.flat()]
 const exact = new Set([
   ...required,
   '.gitignore',
   '.gitattributes',
   '.prettierrc.json',
-  'CHANGELOG.md',
-  'SECURITY.md',
-  'docs/REGION.md',
-  'docs/STUDIO.md',
-  'docs/BRUSHES.md',
-  'docs/WORKFLOW.md',
-  'docs/RELEASING.md',
   'probe/panel/manifest.json',
 ])
 const source =

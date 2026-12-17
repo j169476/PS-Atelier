@@ -1,6 +1,8 @@
 # M19–M22 区域像素算法
 
-[模块入口](../core/region.mjs) · [参数定义](../core/region-schema.mjs) · [回归测试](../test/region.test.mjs) · [运行与验证](../README.md)
+**简体中文** · [English](REGION.en.md)
+
+[模块入口](../core/region.mjs) · [参数定义](../core/region-schema.mjs) · [回归测试](../test/region.test.mjs) · [运行与验证](WORKFLOW.md#快速上手)
 
 这一层只处理内存里的直通 RGBA，供调用者将完整图层、局部图层扩展到文档尺寸后的结果或候选合成传入。所有算法只读输入，返回新的图像或蒙版。Photoshop 文档绑定、可编辑图层的存储、历史回滚、保存和重开复验由上层处理。
 

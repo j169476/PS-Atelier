@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { checkSource, required } from '../scripts/public-source.mjs'
+import { basename } from 'node:path'
+import { checkSource, docPairs, required } from '../scripts/public-source.mjs'
+
+test('both languages link to each other and agree on examples, tools and external references', async () => {
+  const examples = (text) => text.match(/^```[^\n]*\n[\s\S]*?^```/gm) ?? []
+  const tools = (text) => [...new Set(text.match(/\bps_[a-z_]+\b/g))].sort()
+  const references = (text) => (text.match(/\]\(https?:\/\/[^)]+\)/g) ?? []).sort()
+  for (const [zh, en] of docPairs) {
+    const a = await readFile(zh, 'utf8')
+    const b = await readFile(en, 'utf8')
+    assert.ok(a.includes('[English](' + basename(en) + ')'), zh)
+    assert.ok(b.includes('[简体中文](' + basename(zh) + ')'), en)
+    assert.deepEqual(examples(a), examples(b), zh + ' examples')
+    assert.deepEqual(tools(a), tools(b), zh + ' tools')
+    assert.deepEqual(references(a), references(b), zh + ' references')
+  }
+})
 
 test('release filter requires the public skills, license and source documents', async () => {
   for (const path of required) checkSource(path, await readFile(path))
