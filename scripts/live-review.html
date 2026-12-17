@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>PS Atelier · 材质对照</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ef;
+      --ink: #24283b;
+      --muted: #666879;
+      --line: #d9d6cd;
+      --warm: #a24c41;
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        14px/1.55 'Segoe UI',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      width: min(1400px, 95vw);
+      margin: auto;
+      padding: 22px 0;
+    }
+    header,
+    .between,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    header strong {
+      letter-spacing: 3px;
+      font-size: 12px;
+    }
+    header span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: clamp(230px, 23vw, 294px) minmax(0, 1fr);
+      gap: clamp(24px, 3vw, 56px);
+    }
+    h1 {
+      font:
+        600 clamp(23px, 2.1vw, 32px)/1.45 'Songti SC',
+        'SimSun',
+        serif;
+      margin: 5px 0 10px;
+    }
+    small,
+    .muted {
+      color: var(--muted);
+    }
+    section > p {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+    button {
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+      font: inherit;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #cc8c57;
+      outline-offset: 3px;
+    }
+    #options {
+      display: grid;
+      border-top: 1px solid var(--line);
+    }
+    #options button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    #options span {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.77;
+    }
+    #options button:hover {
+      background: #ece8df;
+    }
+    #options [aria-pressed='true'],
+    #options [aria-pressed='true']:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+    section footer {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 16px;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    figcaption {
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .bar {
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 2px;
+    }
+    .bar button {
+      font-size: 12px;
+      padding: 5px 15px;
+      border-radius: 16px;
+    }
+    .bar button[aria-pressed='true'] {
+      background: var(--ink);
+      color: white;
+    }
+    #frame {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+      background: #ebe7dd;
+      margin: 14px auto 12px;
+      max-height: calc(100vh - 226px);
+      width: 100%;
+      border-radius: 4px;
+      touch-action: pan-y;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+    #frame:focus-within {
+      outline: 3px solid #cc8c57;
+    }
+    #rule {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      border-left: 2px solid #fff;
+      pointer-events: none;
+      box-shadow: 0 0 3px #15172f50;
+    }
+    #rule span {
+      position: absolute;
+      top: 86%;
+      left: -1px;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      height: 35px;
+      width: 35px;
+      font: bold 18px Arial;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 9px #1113;
+    }
+    .tools button {
+      padding: 5px 0;
+      font-weight: 600;
+    }
+    .tools button:hover {
+      color: var(--warm);
+    }
+    .tools span {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #summary {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+    @media (max-width: 800px) {
+      article {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      main {
+        padding: 12px 0;
+        width: 93vw;
+      }
+      header {
+        margin-bottom: 10px;
+        font-size: 10px;
+        gap: 5px;
+      }
+      header strong {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      section > p,
+      section footer {
+        margin: 5px 0 10px;
+        font-size: 12px;
+      }
+      h1 {
+        margin: 0;
+      }
+      #options {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 4px;
+      }
+      #options button {
+        font-size: 12px;
+        padding: 6px;
+      }
+      #options span {
+        display: none;
+      }
+      #frame {
+        max-height: none;
+      }
+      .tools span {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header><strong>PS ATELIER</strong><span id="meta"></span></header>
+    <article>
+      <section>
+        <h1 id="title"></h1>
+        <p>材质对照 · 每次只隐藏一个图层组</p>
+        <nav id="options" aria-label="选择图层组"></nav>
+        <footer>拖动分隔线，左侧隐藏所选组，右侧保留完整画面。两侧图像均来自 Photoshop。</footer>
+      </section>
+      <figure>
+        <div class="between">
+          <figcaption id="current"></figcaption>
+          <div class="bar"><button id="detail">局部</button><button id="full">全图</button></div>
+        </div>
+        <div id="frame">
+          <canvas aria-label="左边隐藏当前组，右边显示完整画面"></canvas>
+          <div id="rule"><span>‹ ›</span></div>
+          <input type="range" aria-label="隐藏当前组的画面占比" min="0" max="100" value="50" step="0.1" />
+        </div>
+        <div class="between tools">
+          <button id="off">← 隐藏该组</button><span>拖动分隔线比较 · 双击居中</span
+          ><button id="on">完整画面 →</button>
+        </div>
+        <div id="summary" aria-live="polite"></div>
+      </figure>
+    </article>
+  </main>
+  <script id="evidence" type="application/json">
+    __REPORT__
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const data = JSON.parse($('evidence').textContent)
+    const { width: w, height: h, groups, preview } = data
+    const canvas = document.querySelector('canvas'),
+      slider = document.querySelector('input')
+    const ctx = canvas.getContext('2d')
+    let active = 0,
+      focus = true,
+      ready = false
+    const fmt = (n) => n.toLocaleString('zh-CN')
+    const load = (src) => {
+      const im = new Image()
+      im.src = 'data:image/png;base64,' + src
+      return im
+    }
+    const base = load(preview),
+      plates = groups.map((g) => load(g.image))
+    const buttons = []
+    const states = [base]
+    if (data.sequence) {
+      document.querySelector('section p').textContent = '局部修改 · 每一步都与上一版比较'
+      document.querySelector('footer').textContent =
+        '左侧是修改前，右侧是修改后。切换到发梢时，两边都保留第一步的暖色高光。'
+      $('options').setAttribute('aria-label', '选择步骤')
+      $('off').textContent = '← 修改前'
+      $('on').textContent = '修改后 →'
+      canvas.setAttribute('aria-label', '左边修改前，右边修改后')
+      slider.setAttribute('aria-label', '修改前的画面占比')
+    }
+    document.title = data.title + (data.sequence ? ' · 局部修改' : ' · 材质对照')
+    $('title').textContent = data.title
+    $('meta').textContent = w + ' × ' + h + '　/　' + data.count + ' 组　/　' + data.paths + ' 条路径'
+    function render() {
+      if (!ready) return
+      const { left, top, right, bottom } = groups[active].bounds
+      const width = canvas.clientWidth,
+        height = canvas.clientHeight
+      if (!width || !height) return
+      const scale = focus
+        ? Math.min(
+            width / (right - left + Math.max(54, (right - left) * 0.12)),
+            height / (bottom - top + Math.max(54, (bottom - top) * 0.12))
+          )
+        : 0
+      const fit = Math.min(width / w, height / h),
+        z = Math.max(fit, scale)
+      const center = (size, content, mid) =>
+        size >= content * z
+          ? (size - content * z) / 2
+          : Math.min(0, Math.max(size - content * z, size / 2 - mid * z))
+      const dx = center(width, w, (left + right) / 2),
+        dy = center(height, h, (top + bottom) / 2)
+      const ratio = window.devicePixelRatio || 1
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const split = +slider.value
+      ctx.drawImage(data.sequence ? states[active + 1] : base, dx, dy, w * z, h * z)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 0, (width * split) / 100, height)
+      ctx.clip()
+      if (data.sequence) ctx.drawImage(states[active], dx, dy, w * z, h * z)
+      else ctx.drawImage(plates[active], dx + left * z, dy + top * z, (right - left) * z, (bottom - top) * z)
+      ctx.restore()
+      $('rule').style.left = split + '%'
+      $('rule').hidden = split === 0 || split === 100
+    }
+    function select(i) {
+      active = i
+      const g = groups[i]
+      buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
+      $('current').textContent = g.name
+      $('summary').textContent = '变化 ' + fmt(g.changed) + ' 像素　·　最大通道差 ' + g.peak + ' / 255'
+      slider.value = 50
+      render()
+    }
+    function zoom(flag) {
+      focus = flag
+      $('detail').setAttribute('aria-pressed', String(flag))
+      $('full').setAttribute('aria-pressed', String(!flag))
+      render()
+    }
+    groups.forEach((g, i) => {
+      const btn = document.createElement('button')
+      btn.textContent = g.name
+      const stat = document.createElement('span')
+      stat.textContent = fmt(g.changed)
+      btn.append(stat)
+      btn.onclick = () => select(i)
+      buttons.push(btn)
+      $('options').append(btn)
+      if (!data.sequence && g.changed > groups[active].changed) active = i
+    })
+    $('detail').onclick = () => zoom(true)
+    $('full').onclick = () => zoom(false)
+    $('off').onclick = () => {
+      slider.value = 100
+      render()
+    }
+    $('on').onclick = () => {
+      slider.value = 0
+      render()
+    }
+    function drag(event) {
+      const area = slider.getBoundingClientRect()
+      slider.value = (100 * (event.clientX - area.left)) / area.width
+      render()
+    }
+    slider.onpointerdown = (event) => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      slider.focus({ preventScroll: true })
+      slider.setPointerCapture(event.pointerId)
+      drag(event)
+    }
+    slider.onpointermove = (event) => {
+      if (slider.hasPointerCapture(event.pointerId)) drag(event)
+    }
+    slider.oninput = render
+    slider.ondblclick = () => {
+      slider.value = 50
+      render()
+    }
+    new ResizeObserver(render).observe($('frame'))
+    select(active)
+    zoom(true)
+    Promise.all([base, ...plates].map((im) => im.decode()))
+      .then(() => {
+        if (data.sequence)
+          for (const [i, plate] of plates.entries()) {
+            const frame = document.createElement('canvas')
+            frame.width = w
+            frame.height = h
+            const paint = frame.getContext('2d')
+            paint.drawImage(states[i], 0, 0)
+            const { left, top } = groups[i].bounds
+            paint.drawImage(plate, left, top)
+            states.push(frame)
+          }
+        ready = true
+        render()
+      })
+      .catch(() => {
+        $('summary').textContent = '图像载入失败，请重新生成对照页'
+      })
+  </script>
+</html>

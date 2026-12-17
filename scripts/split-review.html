@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PS Atelier · 拆层检查</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #ede9e2;
+      color: #302f2a;
+      font:
+        14px/1.5 'Segoe UI',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      max-width: 1360px;
+      margin: auto;
+      padding: 22px 3vw;
+    }
+    header,
+    .tools,
+    .row,
+    .layer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      justify-content: space-between;
+      padding: 0 0 15px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font:
+        500 27px Georgia,
+        serif;
+      margin: 0;
+    }
+    h1 span {
+      font: 13px 'Microsoft YaHei';
+      padding-left: 18px;
+    }
+    small,
+    #stats,
+    output {
+      color: #70675d;
+      font:
+        12px/1.6 Consolas,
+        monospace;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 335px;
+      gap: 18px;
+    }
+    .stage,
+    aside {
+      border: 1px solid #d6cfc3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #faf9f5;
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 105px);
+      min-height: 510px;
+    }
+    .tools,
+    footer {
+      padding: 11px 15px;
+      flex-wrap: wrap;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: #715949;
+      font-size: 13px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid #d4ccc1;
+      border-radius: 7px;
+      padding: 6px 10px;
+    }
+    button,
+    select,
+    .row,
+    .layer {
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible,
+    .focus {
+      background: #eddfce;
+    }
+    button.active {
+      background: #543e34;
+      color: white;
+    }
+    #frame {
+      position: relative;
+      overflow: auto;
+      flex: 1;
+      background: #25242a;
+      display: flex;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      cursor: crosshair;
+      flex: none;
+    }
+    #list {
+      overflow: auto;
+      flex: 1;
+    }
+    .row,
+    .layer {
+      padding: 10px 14px;
+      min-height: 40px;
+      border-top: 1px solid #eae5da;
+    }
+    .layer {
+      padding: 6px 12px 6px 29px;
+      font-size: 13px;
+    }
+    .row strong,
+    .layer span {
+      flex: 1;
+    }
+    .layer small {
+      font-size: 11px;
+    }
+    .layer button,
+    .row button {
+      font-size: 12px;
+      border: none;
+      padding: 4px 7px;
+      color: #88593d;
+    }
+    input[type='checkbox'] {
+      accent-color: #8a5d3c;
+      width: 16px;
+      height: 16px;
+    }
+    .row:hover,
+    .layer:hover {
+      background: #f2e9de;
+    }
+    .layer.focus {
+      box-shadow: inset 4px 0 #af714f;
+    }
+    aside .tools {
+      padding-bottom: 10px;
+    }
+    #find {
+      width: 100%;
+      background: white;
+    }
+    p {
+      font-size: 12px;
+      color: #70675d;
+      margin: 8px 14px 12px;
+    }
+    #name {
+      font-weight: 600;
+    }
+    @media (max-width: 780px) {
+      article {
+        display: block;
+      }
+      .stage {
+        height: 70dvh;
+        min-height: 380px;
+      }
+      aside {
+        height: 60dvh;
+        margin-top: 12px;
+        min-height: 320px;
+      }
+      main {
+        padding: 12px;
+      }
+      .tools {
+        padding: 8px;
+        gap: 5px;
+      }
+      button,
+      select {
+        font-size: 13px;
+        padding: 5px 8px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      header {
+        gap: 6px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>PS Atelier<span>可见像素归属</span></h1>
+      <div id="stats"></div>
+    </header>
+    <article>
+      <div class="stage">
+        <div class="tools">
+          <button id="all">全部显示</button><button id="zones">分色检查</button
+          ><select id="paper" aria-label="底色">
+            <option value="#25242a">深色底</option>
+            <option value="#fbfaf6">浅色底</option>
+            <option value="#829892">灰绿底</option></select
+          ><select id="zoom" aria-label="缩放">
+            <option value="0">适合窗口</option>
+            <option value="1">100%</option>
+            <option value="2">200%</option>
+            <option value="4">400%</option>
+          </select>
+        </div>
+        <div id="frame"><canvas id="art"></canvas></div>
+        <footer><span id="name">点选画面定位图层</span><output id="xy"></output></footer>
+      </div>
+      <aside>
+        <div class="tools">
+          <input type="search" id="find" placeholder="查找图层或组名" aria-label="查找图层或组名" />
+        </div>
+        <div id="list"></div>
+        <p>
+          点击组名展开，下级数字为图层 ID。可单独显隐或独看。这里只检查底片的拆层边界，补画与推断内容另见
+          PSD。
+        </p>
+      </aside>
+    </article>
+  </main>
+  <script>
+    const data = /*ATLAS*/ null
+    const $ = (id) => document.getElementById(id)
+    async function picture(raw) {
+      const im = new Image()
+      im.src = 'data:image/png;base64,' + raw
+      await im.decode()
+      const t = document.createElement('canvas')
+      t.width = im.width
+      t.height = im.height
+      const ctx = t.getContext('2d')
+      ctx.drawImage(im, 0, 0)
+      return ctx.getImageData(0, 0, t.width, t.height)
+    }
+    async function start() {
+      const { rows, counts } = data
+      const [a, b] = await Promise.all([picture(data.source), picture(data.map)])
+      const art = $('art'),
+        frame = $('frame'),
+        ctx = art.getContext('2d'),
+        out = ctx.createImageData(a.width, a.height)
+      art.width = a.width
+      art.height = a.height
+      const groups = new Map(),
+        on = rows.map(() => true),
+        open = new Set(),
+        tags = []
+      rows.forEach((r, i) => {
+        const key = r.group || '未分组'
+        if (!groups.has(key)) groups.set(key, [])
+        groups.get(key).push(i)
+        tags.push(key)
+      })
+      let picked = -1,
+        regions = false
+      const palette = rows.map((_, i) => [0, 2, 4].map((k) => Math.round(148 + 96 * Math.cos(i * 2.4 + k))))
+      function draw() {
+        let total = 0
+        for (let k = 0; k < a.data.length; k += 4) {
+          const i = b.data[k]
+          if (!on[i]) {
+            out.data[k + 3] = 0
+            continue
+          }
+          total++
+          for (let c = 0; c < 3; c++) out.data[k + c] = regions ? palette[i][c] : a.data[k + c]
+          out.data[k + 3] = a.data[k + 3]
+        }
+        ctx.putImageData(out, 0, 0)
+        $('stats').textContent =
+          a.width +
+          ' × ' +
+          a.height +
+          '　' +
+          groups.size +
+          ' 组　' +
+          on.filter(Boolean).length +
+          ' / ' +
+          rows.length +
+          ' 层　' +
+          total.toLocaleString() +
+          ' px'
+      }
+      function panel() {
+        const list = $('list'),
+          s = list.scrollTop,
+          q = $('find').value.trim().toLowerCase()
+        list.replaceChildren()
+        function row(label, ids, index, group) {
+          const root = document.createElement('div'),
+            box = document.createElement('input'),
+            name = document.createElement(group ? 'strong' : 'span'),
+            solo = document.createElement('button')
+          root.className = group ? 'row' : 'layer' + (picked === index ? ' focus' : '')
+          if (!group) {
+            root.id = 'layer' + index
+            const n = document.createElement('small')
+            n.textContent = String(index + 2).padStart(3, '0')
+            root.append(n)
+          }
+          box.type = 'checkbox'
+          box.checked = ids.every((i) => on[i])
+          box.indeterminate = !box.checked && ids.some((i) => on[i])
+          box.setAttribute('aria-label', '显示 ' + label)
+          box.onchange = () => {
+            ids.forEach((i) => (on[i] = box.checked))
+            draw()
+            panel()
+          }
+          name.textContent = label
+          name.title = ids.reduce((n, i) => n + counts[i], 0).toLocaleString() + ' px'
+          solo.textContent = '独看'
+          solo.onclick = () => {
+            on.fill(false)
+            ids.forEach((i) => (on[i] = true))
+            $('name').textContent = label
+            draw()
+            panel()
+          }
+          name.onclick = () => {
+            if (group) {
+              if (open.has(label)) open.delete(label)
+              else open.add(label)
+            } else {
+              picked = index
+              $('name').textContent = label + ' · ' + name.title
+            }
+            panel()
+          }
+          root.append(box, name, solo)
+          list.append(root)
+        }
+        for (const [label, ids] of [...groups].reverse()) {
+          const visible = ids.filter((i) => (label + rows[i].name).toLowerCase().includes(q))
+          if (!visible.length) continue
+          row(label, ids, -1, true)
+          if (open.has(label) || q) for (const i of visible.reverse()) row(rows[i].name, [i], i, false)
+        }
+        list.scrollTop = s
+      }
+      function scale() {
+        const ratio =
+          Number($('zoom').value) || Math.min(frame.clientWidth / a.width, frame.clientHeight / a.height)
+        art.style.width = Math.floor(a.width * ratio) + 'px'
+        art.style.height = Math.floor(a.height * ratio) + 'px'
+      }
+      $('paper').onchange = (e) => (frame.style.background = e.target.value)
+      $('all').onclick = () => {
+        on.fill(true)
+        regions = false
+        $('zones').classList.remove('active')
+        $('find').value = ''
+        $('name').textContent = '点选画面定位图层'
+        picked = -1
+        draw()
+        panel()
+      }
+      $('zones').onclick = () => {
+        regions = !regions
+        $('zones').classList.toggle('active', regions)
+        draw()
+      }
+      $('find').oninput = panel
+      $('zoom').onchange = scale
+      new ResizeObserver(scale).observe(frame)
+      function locate(e) {
+        const rect = art.getBoundingClientRect(),
+          x = Math.floor(((e.clientX - rect.left) * a.width) / rect.width),
+          y = Math.floor(((e.clientY - rect.top) * a.height) / rect.height)
+        const i = b.data[4 * (x + y * a.width)]
+        $('xy').textContent = x + ', ' + y + ' · ' + rows[i].name
+        return i
+      }
+      art.onpointermove = locate
+      art.onclick = (e) => {
+        picked = locate(e)
+        open.add(tags[picked])
+        $('find').value = ''
+        $('name').textContent = tags[picked] + ' / ' + rows[picked].name
+        panel()
+        $('layer' + picked).scrollIntoView({ block: 'nearest' })
+      }
+      panel()
+      draw()
+      scale()
+    }
+    if (data) start()
+  </script>
+</html>

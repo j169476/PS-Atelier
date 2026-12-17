@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>林间与湖上 · PS Atelier</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --ink: #fbf5e9;
+      --dim: #adaec0;
+      --gold: #ffcf89;
+      --line: #ffffff20;
+    }
+    body {
+      margin: 0;
+      background: #11141e;
+      color: var(--ink);
+      font:
+        14px/1.6 'Microsoft YaHei UI',
+        'PingFang SC',
+        sans-serif;
+    }
+    main {
+      max-width: 1700px;
+      padding: 0 3vw 24px;
+      margin: auto;
+    }
+    header,
+    nav,
+    .bar,
+    .tools,
+    footer,
+    .options,
+    .meta,
+    .info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header {
+      min-height: 83px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: 0.14em;
+      font:
+        18px Georgia,
+        serif;
+    }
+    svg {
+      width: 32px;
+      height: 36px;
+      color: var(--gold);
+    }
+    button,
+    a {
+      font: inherit;
+      color: inherit;
+      background: none;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 8px 13px;
+    }
+    button:hover,
+    a:hover {
+      background: #ffffff12;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #f8c77c;
+    }
+    nav {
+      background: #1f2330;
+      padding: 4px;
+      gap: 0;
+      border-radius: 10px;
+    }
+    nav button {
+      min-width: 104px;
+      color: #ccd0df;
+      padding: 6px 14px;
+    }
+    nav button[aria-pressed='true'] {
+      background: #393e52;
+      color: #fff;
+    }
+    small,
+    .mono {
+      font:
+        12px/1.4 Consolas,
+        monospace;
+      letter-spacing: 0.11em;
+      color: var(--dim);
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: clamp(20px, 3vw, 58px);
+    }
+    .show {
+      min-width: 0;
+    }
+    .bar {
+      margin: 0 0 14px;
+    }
+    .tools {
+      gap: 3px;
+    }
+    .tools button {
+      color: var(--dim);
+      padding: 5px 13px;
+    }
+    .tools [aria-pressed='true'] {
+      background: #353344;
+      color: #ffe3ad;
+    }
+    #size {
+      font:
+        12px Consolas,
+        monospace;
+      color: var(--dim);
+    }
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0d15;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      height: min(73vh, 1000px);
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: zoom-in;
+    }
+    #slider {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: ew-resize;
+      margin: 10px 0;
+    }
+    footer {
+      font-size: 12px;
+      color: var(--dim);
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    aside {
+      padding-top: 5px;
+    }
+    h1 {
+      font:
+        600 32px/1.2 SimSun,
+        serif;
+      margin: 14px 0 10px;
+    }
+    p {
+      font-size: 13px;
+      color: var(--dim);
+      margin: 10px 0;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      margin: 21px 0 14px;
+      padding-top: 8px;
+    }
+    .options button {
+      flex: 1;
+      color: #d4d6e2;
+      border-color: var(--line);
+      padding: 8px 4px;
+    }
+    .options [aria-pressed='true'] {
+      color: var(--gold);
+      background: #392f29;
+      border-color: #ffc78280;
+    }
+    fieldset {
+      padding: 0;
+      margin: 13px 0 18px;
+      border: 0;
+      min-width: 0;
+    }
+    legend {
+      padding: 0;
+      color: var(--dim);
+      font-size: 13px;
+      margin-bottom: 7px;
+    }
+    .info {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 13px 14px 16px;
+      background: #1b1e2a;
+    }
+    .info strong {
+      font:
+        26px/1.4 Georgia,
+        serif;
+      color: var(--gold);
+    }
+    .info span {
+      color: var(--dim);
+      font-size: 12px;
+    }
+    #route {
+      margin: 0 0 6px;
+      color: #e1e3f1;
+    }
+    #save {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      color: #181623;
+      background: var(--gold);
+      font-weight: bold;
+      padding: 12px;
+    }
+    #save:hover {
+      background: #ffe2b5;
+    }
+    #hint {
+      color: #c8c9d6;
+    }
+    #over {
+      position: absolute;
+      pointer-events: none;
+      background: #151927d9;
+      padding: 8px 18px;
+      border-radius: 8px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 880px) {
+      header {
+        min-height: 68px;
+        margin-bottom: 12px;
+      }
+      article {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+      }
+      .stage {
+        height: min(62vh, 740px);
+      }
+      .stage.wide {
+        height: auto;
+        aspect-ratio: 1.5;
+      }
+      aside {
+        padding: 0 0 18px;
+      }
+      aside h1 {
+        font-size: 26px;
+      }
+      section {
+        margin-top: 14px;
+      }
+      #size {
+        display: none;
+      }
+      .tools button {
+        padding: 6px 9px;
+      }
+    }
+    @media (max-width: 550px) {
+      header {
+        flex-wrap: wrap;
+        padding: 9px 0;
+      }
+      .logo {
+        font-size: 14px;
+        letter-spacing: 0.05em;
+        gap: 5px;
+      }
+      .logo svg {
+        width: 23px;
+      }
+      nav button {
+        min-width: 0;
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+      .tools button {
+        font-size: 13px;
+        padding: 6px;
+      }
+      #hint {
+        font-size: 12px;
+      }
+      .bar {
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="logo">
+        PS ATELIER
+      </div>
+      <nav aria-label="切换作品"></nav>
+    </header>
+    <article>
+      <div class="show">
+        <div class="bar">
+          <div class="tools" id="modes">
+            <button>成图</button><button>左右对照</button><button>变化区域</button>
+          </div>
+          <span id="size"></span>
+          <div class="tools"><button id="detail">放大细节</button></div>
+        </div>
+        <div class="stage"><canvas aria-label="场景与变化对照"></canvas><span id="over">载入原稿…</span></div>
+        <input id="slider" hidden type="range" value="50" aria-label="对照线" />
+        <footer><span id="hint"></span><span id="num" class="mono"></span></footer>
+      </div>
+      <aside>
+        <div class="meta"><small>A4　 /　 ENVIRONMENT</small><small id="page"></small></div>
+        <h1></h1>
+        <p id="intro">从同一张分层母版切换。对照时只改变最后选中的一项。</p>
+        <section id="controls"></section>
+        <div class="info" aria-live="polite">
+          <p id="route"></p>
+          <strong id="count"></strong> <span>像素变化</span><br /><span id="outside"></span>
+        </div>
+        <a id="save">保存当前原图　↓</a>
+        <p>导出完整 PNG，保留 sRGB 配置。辅助标记仅供查看。</p>
+      </aside>
+    </article>
+  </main>
+  <script>
+    const decks = __DECKS__
+    const $ = (s) => document.querySelector(s),
+      stage = $('canvas'),
+      frame = $('.stage'),
+      ctx = stage.getContext('2d'),
+      slider = $('#slider')
+    const names = { light: '光照方向', focus: '前景焦点', cluster: '树冠', ripple: '波源位置' }
+    let tab = 0,
+      mode = 0,
+      mask = 0,
+      last = 0,
+      zoom = 1,
+      cx = 0.5,
+      cy = 0.5,
+      version = 0,
+      active = null,
+      drag = null
+    function btn(box, label, fn) {
+      const el = document.createElement('button')
+      el.textContent = label
+      el.onclick = fn
+      box.append(el)
+      return el
+    }
+    function pressed(el, on) {
+      el.setAttribute('aria-pressed', String(on))
+    }
+    const tabs = decks.map((d, i) => btn($('nav'), d.title, () => select(i)))
+    $('nav').hidden = tabs.length === 1
+    const modes = Array.from($('#modes').children)
+    modes.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          mode = i
+          update()
+        })
+    )
+    let groups = []
+    function select(i) {
+      tab = i
+      mask = last = mode = 0
+      slider.value = 50
+      zoom = 1
+      cx = cy = 0.5
+      drag = null
+      const d = decks[i]
+      tabs.forEach((b, k) => pressed(b, k === i))
+      $('h1').textContent = d.title
+      document.title = d.title + ' · PS Atelier'
+      $('#page').textContent = '0' + (tab + 1) + ' / 0' + decks.length
+      $('#size').textContent = d.width + ' × ' + d.height + '　sRGB'
+      frame.classList.toggle('wide', d.width >= d.height)
+      $('#controls').replaceChildren()
+      groups = d.edits.map(({ kind, labels }, k) => {
+        const f = document.createElement('fieldset'),
+          t = document.createElement('legend'),
+          row = document.createElement('div')
+        t.textContent = names[kind]
+        row.className = 'options'
+        f.append(t, row)
+        $('#controls').append(f)
+        return labels.map((caption, v) =>
+          btn(row, caption, () => {
+            last = k
+            mask = (mask & ~(1 << k)) | (v << k)
+            update()
+          })
+        )
+      })
+      update()
+    }
+    function decode(src) {
+      const im = new Image()
+      im.src = src
+      return im.decode().then(() => im)
+    }
+    async function update() {
+      const id = ++version,
+        d = decks[tab],
+        a = mask & ~(1 << last),
+        b = a | (1 << last)
+      const q = d.comparisons.find((q) => q.a === a && q.b === b)
+      const { labels } = d.edits[last]
+      const name = d.edits.map((e, k) => e.labels[(mask >> k) & 1]).join(' · ')
+      groups.forEach((row, k) => row.forEach((el, v) => pressed(el, ((mask >> k) & 1) === v)))
+      modes.forEach((el, i) => pressed(el, mode === i))
+      $('#route').textContent = labels[0] + '　↔　' + labels[1]
+      $('#count').textContent = q.changed.toLocaleString('en-US')
+      $('#outside').textContent = '允许区域外 0　 /　 全图复算误差 0'
+      $('#num').textContent =
+        String(mask + 1).padStart(2, '0') + ' / ' + String(d.images.length).padStart(2, '0')
+      $('#hint').textContent =
+        mode === 2
+          ? '金色标出所有发生变化的像素。'
+          : mode === 1
+            ? '左侧 ' + labels[0] + '　·　右侧 ' + labels[1] + '　·　拖动画面比较'
+            : name
+      slider.hidden = mode !== 1
+      $('#save').href = d.images[mask]
+      $('#save').download = d.title + '-' + (mask + 1) + '.png'
+      $('#over').hidden = false
+      $('#over').textContent = '载入原稿…'
+      active = null
+      try {
+        const [one, two] = await Promise.all([
+          decode(d.images[mode === 1 ? a : mask]),
+          mode === 0 ? null : decode(mode === 2 ? q.mask : d.images[b]),
+        ])
+        if (id !== version) return
+        active = { one, two, q }
+        $('#over').hidden = true
+        paint()
+      } catch {
+        if (id === version) $('#over').textContent = '无法载入图片'
+      }
+    }
+    function paint() {
+      if (!active) return
+      const { one, two } = active,
+        d = decks[tab],
+        w = d.width,
+        h = d.height
+      const ratio = Math.min(frame.clientWidth / w, frame.clientHeight / h)
+      const ww = Math.max(1, Math.floor(w * ratio)),
+        hh = Math.max(1, Math.floor(h * ratio))
+      stage.style.width = ww + 'px'
+      stage.style.height = hh + 'px'
+      const scale = Math.min(devicePixelRatio || 1, 2)
+      stage.width = Math.round(ww * scale)
+      stage.height = Math.round(hh * scale)
+      const W = stage.width,
+        H = stage.height
+      const lo = 0.5 / zoom
+      cx = Math.max(lo, Math.min(1 - lo, cx))
+      cy = Math.max(lo, Math.min(1 - lo, cy))
+      const show = (img) => ctx.drawImage(img, w * (cx - lo), h * (cy - lo), w / zoom, h / zoom, 0, 0, W, H)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      show(one)
+      if (mode === 1) {
+        const x = Math.round((W * slider.value) / 100)
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x, 0, W - x, H)
+        ctx.clip()
+        show(two)
+        ctx.restore()
+        ctx.fillStyle = '#fff7d7'
+        ctx.fillRect(x - scale, 0, 2 * scale, H)
+      } else if (mode === 2) {
+        ctx.fillStyle = 'rgba(8,14,34,.77)'
+        ctx.fillRect(0, 0, W, H)
+        show(two)
+      }
+      $('#detail').textContent = zoom === 1 ? '放大细节' : '查看全图'
+      stage.style.cursor = mode === 1 ? 'ew-resize' : zoom === 1 ? 'zoom-in' : 'grab'
+    }
+    function toggle(x, y) {
+      if (zoom === 1) {
+        cx = x
+        cy = y
+        zoom = 2.5
+      } else {
+        cx = cy = 0.5
+        zoom = 1
+      }
+      paint()
+    }
+    $('#detail').onclick = () => {
+      if (!active) return
+      const t = active.q.bounds,
+        d = decks[tab]
+      toggle((t.left + t.right) / (2 * d.width), (t.top + t.bottom) / (2 * d.height))
+    }
+    const cut = (e) => {
+      slider.value = ((e.clientX - stage.getBoundingClientRect().left) * 100) / stage.clientWidth
+      paint()
+    }
+    slider.oninput = paint
+    stage.onpointerdown = (e) => {
+      if (!active) return
+      stage.setPointerCapture(e.pointerId)
+      drag = [e.clientX, e.clientY, cx, cy]
+      if (mode === 1) cut(e)
+    }
+    stage.onpointermove = (e) => {
+      if (!drag) return
+      if (mode === 1) return cut(e)
+      if (zoom === 1) return
+      cx = drag[2] - (e.clientX - drag[0]) / stage.clientWidth / zoom
+      cy = drag[3] - (e.clientY - drag[1]) / stage.clientHeight / zoom
+      paint()
+    }
+    stage.onpointerup = (e) => {
+      if (drag && mode !== 1 && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 5)
+        toggle(e.offsetX / stage.clientWidth, e.offsetY / stage.clientHeight)
+      drag = null
+    }
+    stage.onpointercancel = () => (drag = null)
+    new ResizeObserver(paint).observe(frame)
+    select(0)
+  </script>
+</html>

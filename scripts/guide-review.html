@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>曲线跟随 · PS Atelier</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.6 'Microsoft YaHei UI',
+          sans-serif;
+        color: #f7f0fc;
+        background: radial-gradient(ellipse at 70% 10%, #41374f 0, transparent 61%), #181624;
+      }
+      main {
+        margin: auto;
+        min-height: 100svh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(24px, 4vw, 72px);
+        padding: 32px;
+      }
+      figure {
+        margin: 0;
+        width: min(calc(100vw - 470px), calc(100svh - 95px), 1090px);
+        min-width: 360px;
+      }
+      #stage {
+        background: white;
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 20px 65px #100f1f55;
+        position: relative;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        color: #c2b7d1;
+        font-size: 12px;
+        padding-top: 12px;
+      }
+      #loading {
+        color: #5e4767;
+        position: absolute;
+        inset: 45% 0 auto;
+        text-align: center;
+      }
+      aside {
+        width: 310px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: #ecd3b0;
+        font: 600 12px Georgia;
+        letter-spacing: 3px;
+      }
+      header svg {
+        width: 39px;
+        height: 39px;
+      }
+      h1 {
+        font:
+          500 40px/1.25 'STSong',
+          'SimSun',
+          serif;
+        letter-spacing: 5px;
+        margin: 16px 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      h1 span {
+        letter-spacing: 2px;
+        color: #e8ddeb;
+        font:
+          400 15px 'Microsoft YaHei UI',
+          sans-serif;
+      }
+      p {
+        font-size: 13px;
+        color: #c8bfd6;
+        margin: 10px 0 18px;
+      }
+      button {
+        cursor: pointer;
+        font: inherit;
+        background: transparent;
+        border: 1px solid #554d67;
+        border-radius: 6px;
+        color: #f5ebf9;
+        padding: 10px 12px;
+      }
+      button:hover {
+        background: #473e58;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #eed5af;
+        outline-offset: 4px;
+      }
+      button[aria-pressed='true'] {
+        background: #534664;
+        border-color: #c9abda;
+      }
+      #play {
+        border: 0;
+        background: #ecdbfc;
+        color: #372947;
+        font-weight: 600;
+        min-width: 80px;
+      }
+      #play:hover {
+        background: #fff4ff;
+      }
+      #readout {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 0 4px;
+      }
+      #pose {
+        font-size: 13px;
+        color: #e8d1b0;
+      }
+      #time {
+        font:
+          13px Consolas,
+          monospace;
+        color: #d9d0e5;
+      }
+      input {
+        width: 100%;
+        cursor: pointer;
+        accent-color: #d9b7f0;
+        height: 20px;
+        margin: 3px 0 12px;
+      }
+      nav {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 8px;
+      }
+      .group {
+        border-top: 1px solid #51495e;
+        padding-top: 16px;
+        margin-top: 20px;
+      }
+      .switch {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .switch button {
+        flex: 1;
+        padding: 8px 6px;
+      }
+      small {
+        display: block;
+        letter-spacing: 1px;
+        color: #c6b8d4;
+        margin-bottom: 10px;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      strong {
+        font:
+          500 23px Georgia,
+          serif;
+        color: #efdfc5;
+      }
+      #extra {
+        font-size: 12px;
+        color: #c4b6d0;
+        min-height: 22px;
+        margin-top: 6px;
+      }
+      @media (max-width: 850px) {
+        main {
+          flex-direction: column;
+          gap: 18px;
+          padding: 16px;
+        }
+        figure,
+        aside {
+          width: min(100%, 590px);
+          min-width: 0;
+        }
+        header {
+          display: none;
+        }
+        h1 {
+          font-size: 28px;
+          margin: 0;
+        }
+        p {
+          margin: 5px 0 10px;
+        }
+        button {
+          padding: 8px 5px;
+        }
+        .group {
+          margin-top: 10px;
+          padding-top: 10px;
+        }
+        #extra,
+        figcaption {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <figure>
+        <div id="stage">
+          <canvas id="art" aria-label="曲线、珠链和垂饰的运动预览"></canvas>
+          <div id="loading">正在读取本地画稿…</div>
+        </div>
+        <figcaption><span>拖动末端，或用滑杆逐帧查看</span><span id="format"></span></figcaption>
+      </figure>
+      <aside>
+        <header>
+          ATELIER / MOTION
+        </header>
+        <h1>随风<span>曲线跟随</span></h1>
+        <p>观察引导曲线弯曲时，绣纹、珠链与垂饰如何跟随。</p>
+        <nav>
+          <button id="play">播放</button><button id="still">静风</button><button id="breeze">起风</button>
+        </nav>
+        <div id="readout"><span id="pose"></span><span id="time"></span></div>
+        <input id="slider" type="range" value="0" min="0" step="1" aria-label="当前帧" />
+        <div class="switch" id="speed">
+          <button>0.25 ×</button><button>0.5 ×</button><button aria-pressed="true">1 ×</button>
+        </div>
+        <div class="group">
+          <small>观察范围</small>
+          <div class="switch">
+            <button id="wide" aria-pressed="true">全图</button
+            ><button id="zoom" aria-pressed="false">局部</button
+            ><button id="curve" aria-pressed="false">引导线</button>
+          </div>
+        </div>
+        <div class="group">
+          <small>两份 Photoshop 母版对照</small>
+          <div class="stats">
+            <div><strong id="kept"></strong> 层不变</div>
+            <div><strong id="edited"></strong> 层联动</div>
+            <div><strong id="path"></strong> 条路径不变</div>
+          </div>
+          <div id="extra"></div>
+        </div>
+      </aside>
+    </main>
+    <script>
+      const loop = __LOOP__
+      document.querySelector('h1').firstChild.textContent = loop.title
+      const { frames, crop, width, height, fps, report } = loop,
+        n = frames.length
+      const $ = (s) => document.querySelector(s)
+      const canvas = $('#art'),
+        ctx = canvas.getContext('2d'),
+        slider = $('#slider')
+      const src = document.createElement('canvas'),
+        paint = src.getContext('2d')
+      src.width = width
+      src.height = height
+      slider.max = n - 1
+      let index = 0,
+        zoom = false,
+        guide = false,
+        running = false,
+        speed = 1,
+        drag = false,
+        then = 0,
+        start = 0
+      const read = async (data) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + data
+        await img.decode()
+        return img
+      }
+      const anchor = (f) => f.part.points.at(-1).anchor
+      const pressed = (sel, on) => $(sel).setAttribute('aria-pressed', String(on))
+      let base, images, view
+      function frame(i) {
+        index = i
+        const f = frames[i]
+        paint.drawImage(base, 0, 0)
+        paint.drawImage(images[i], crop.left, crop.top)
+        const size = Math.max(crop.right - crop.left, crop.bottom - crop.top)
+        view = zoom
+          ? [
+              Math.min(width - size, Math.max(0, (crop.left + crop.right - size) >> 1)),
+              Math.min(height - size, Math.max(0, (crop.top + crop.bottom - size) >> 1)),
+              size,
+              size,
+            ]
+          : [0, 0, width, height]
+        if (canvas.width !== view[2] || canvas.height !== view[3]) {
+          canvas.width = view[2]
+          canvas.height = view[3]
+        }
+        ctx.drawImage(src, ...view, 0, 0, view[2], view[3])
+        const pts = f.part.points
+        if (guide) {
+          ctx.save()
+          ctx.translate(-view[0], -view[1])
+          ctx.lineJoin = 'round'
+          ctx.lineWidth = 3
+          ctx.strokeStyle = '#8b5087'
+          ctx.fillStyle = 'white'
+          ctx.beginPath()
+          frames.forEach((f, k) => {
+            const [x, y] = anchor(f)
+            if (!k) ctx.moveTo(x, y)
+            else ctx.lineTo(x, y)
+          })
+          ctx.closePath()
+          ctx.setLineDash([8, 8])
+          ctx.stroke()
+          ctx.setLineDash([])
+          ctx.beginPath()
+          ctx.moveTo(...pts[0].anchor)
+          for (let j = 1; j < pts.length; j++)
+            ctx.bezierCurveTo(...pts[j - 1].outgoing, ...pts[j].incoming, ...pts[j].anchor)
+          ctx.strokeStyle = 'white'
+          ctx.lineWidth = 8
+          ctx.stroke()
+          ctx.lineWidth = 4
+          ctx.strokeStyle = '#187c83'
+          ctx.stroke()
+          for (const p of pts) {
+            ctx.beginPath()
+            ctx.arc(...p.anchor, 9, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.stroke()
+          }
+          ctx.strokeStyle = '#ac6333'
+          ctx.beginPath()
+          ctx.arc(...f.setting, 15, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.restore()
+        }
+        slider.value = i
+        $('#time').textContent =
+          String(i + 1).padStart(2, '0') + ' / ' + n + '  ·  ' + (i / fps).toFixed(2) + ' s'
+        $('#pose').textContent =
+          i === 0
+            ? '静风 · PS 核验'
+            : i === n / 2
+              ? '起风 · PS 核验'
+              : i < n / 2
+                ? '风起 · 曲线重绘'
+                : '回落 · 曲线重绘'
+        $('#extra').textContent = guide
+          ? '青线为引导曲线，紫线为末端轨迹，金圈为吊点。'
+          : '末端离静风位置 ' +
+            Math.hypot(...anchor(f).map((v, k) => v - anchor(frames[0])[k])).toFixed(1) +
+            ' px'
+        pressed('#still', i === 0)
+        pressed('#breeze', i === n / 2)
+      }
+      function play(on) {
+        running = on
+        start = index
+        then = performance.now()
+        $('#play').textContent = on ? '暂停' : '播放'
+      }
+      function tick(now) {
+        if (running) {
+          const i = (start + Math.floor((Math.max(0, now - then) * fps * speed) / 1000)) % n
+          if (i !== index) frame(i)
+        }
+        requestAnimationFrame(tick)
+      }
+      async function init() {
+        $('#format').textContent = width + ' × ' + height + '  /  ' + fps + ' fps'
+        $('#kept').textContent = report.independent
+        $('#path').textContent = report.protectedPaths
+        $('#edited').textContent = report.changedLayers.length
+        base = await read(loop.base)
+        images = await Promise.all(frames.map((f) => read(f.image)))
+        $('#loading').hidden = true
+        slider.oninput = () => {
+          play(false)
+          frame(+slider.value)
+        }
+        $('#play').onclick = () => play(!running)
+        $('#still').onclick = () => {
+          play(false)
+          frame(0)
+        }
+        $('#breeze').onclick = () => {
+          play(false)
+          frame(n / 2)
+        }
+        $('#wide').onclick = $('#zoom').onclick = (e) => {
+          zoom = e.currentTarget.id === 'zoom'
+          pressed('#wide', !zoom)
+          pressed('#zoom', zoom)
+          frame(index)
+        }
+        $('#curve').onclick = () => {
+          guide = !guide
+          pressed('#curve', guide)
+          frame(index)
+        }
+        const buttons = [...$('#speed').children]
+        buttons.forEach(
+          (b, j) =>
+            (b.onclick = () => {
+              speed = [0.25, 0.5, 1][j]
+              buttons.forEach((c) => c.setAttribute('aria-pressed', String(c === b)))
+              play(running)
+            })
+        )
+        const seek = (e) => {
+          const box = canvas.getBoundingClientRect(),
+            x = ((e.clientX - box.left) * view[2]) / box.width + view[0],
+            y = ((e.clientY - box.top) * view[3]) / box.height + view[1]
+          let best = Infinity,
+            k = index
+          frames.forEach((f, i) => {
+            const [a, b] = anchor(f),
+              d = Math.hypot(a - x, b - y)
+            if (d < best) {
+              best = d
+              k = i
+            }
+          })
+          frame(k)
+        }
+        canvas.onpointerdown = (e) => {
+          if (!e.isPrimary) return
+          canvas.setPointerCapture(e.pointerId)
+          drag = true
+          play(false)
+          seek(e)
+        }
+        canvas.onpointermove = (e) => {
+          if (drag && e.isPrimary) seek(e)
+        }
+        canvas.onlostpointercapture = () => {
+          drag = false
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) play(false)
+        })
+        frame(0)
+        play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        requestAnimationFrame(tick)
+      }
+      init().catch(() => {
+        $('#loading').textContent = '读取失败，请重新生成预览。'
+      })
+    </script>
+  </body>
+</html>

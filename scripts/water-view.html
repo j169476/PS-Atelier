@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:"
+  />
+  <title>潮生 · 水面试映室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 15% 0, #24353f 0, transparent 58%), #0b1821;
+      color: #fff3dc;
+      font:
+        15px/1.6 system-ui,
+        'Microsoft Yahei',
+        sans-serif;
+    }
+    main {
+      width: min(96vw, calc(143vh + 272px), 1700px);
+      margin: auto;
+      padding: 20px 0;
+    }
+    header,
+    section,
+    nav,
+    .pair {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    header,
+    .pair {
+      justify-content: space-between;
+    }
+    aside {
+      width: 248px;
+      flex-shrink: 0;
+      padding: 0 12px;
+    }
+    h1 {
+      font:
+        normal 30px/1.1 Georgia,
+        'STSong',
+        'SimSun',
+        serif;
+      letter-spacing: 0.14em;
+      margin: 0 0 10px;
+    }
+    small,
+    .number {
+      color: #8fc4c3;
+      font:
+        12px/1.6 Consolas,
+        monospace;
+      letter-spacing: 0.12em;
+    }
+    header {
+      margin-bottom: 14px;
+      border-bottom: 1px solid #35525a;
+    }
+    figure {
+      flex: auto;
+      min-width: 0;
+      position: relative;
+      margin: 0;
+      line-height: 0;
+      box-shadow: 0 10px 36px #050b1180;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      background: #132936;
+    }
+    #pond {
+      position: absolute;
+      inset: auto 0 0;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #dot {
+      pointer-events: none;
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 1.3px solid white;
+      box-shadow:
+        0 0 0 1px #132936,
+        0 0 18px white;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+    }
+    p {
+      color: #acc2c8;
+      font-size: 13px;
+      margin: 6px 0 14px;
+    }
+    h2 {
+      font-weight: 500;
+      font-size: 18px;
+      margin: 0;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+    }
+    button,
+    input {
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      accent-color: #ebcc95;
+    }
+    button {
+      background: #1e3440;
+      border: 1px solid #46606a;
+      border-radius: 5px;
+      padding: 6px;
+      flex: 1;
+    }
+    button:hover {
+      border-color: #ffdda1;
+    }
+    button[aria-pressed='true'],
+    #play {
+      background: #e8cd9e;
+      color: #202536;
+      border-color: #e8cd9e;
+    }
+    input[type='range'] {
+      width: 100%;
+      margin: 6px 0;
+    }
+    nav,
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .actions {
+      margin-top: 18px;
+    }
+    input[type='checkbox'] {
+      vertical-align: middle;
+      width: 16px;
+      height: 16px;
+      margin: 0 5px 2px 0;
+    }
+    #status {
+      padding: 10px 0;
+      color: #dac398;
+      font-size: 13px;
+      min-height: 36px;
+    }
+    @media (max-width: 880px) {
+      main {
+        width: 95vw;
+        padding-top: 12px;
+      }
+      section {
+        display: block;
+      }
+      aside {
+        width: 100%;
+        padding: 12px 2px;
+      }
+      header small {
+        letter-spacing: 0;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      label,
+      .actions {
+        margin-top: 8px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>潮生 · 水面试映室</h1>
+      <small>PS ATELIER / 30</small>
+    </header>
+    <section>
+      <figure>
+        <canvas id="art"></canvas>
+        <div id="pond" aria-label="移动波源" tabindex="0"><span id="dot" hidden></span></div>
+      </figure>
+      <aside>
+        <div class="pair">
+          <h2>波源</h2>
+          <output class="number" id="pos"></output>
+        </div>
+        <p>拖动水面，或聚焦水面后按方向键。坐标从水面左上角起算。</p>
+        <nav>
+          <button id="west">西涟</button><button id="east">东涟</button><button id="calm">静水</button>
+        </nav>
+        <label
+          ><span class="pair">波幅<output id="sw" class="number"></output></span
+          ><input id="strength" type="range" min="0" max="200" value="100"
+        /></label>
+        <label
+          ><span class="pair">倒影浓度<output id="al" class="number"></output></span
+          ><input id="opacity" type="range" value="100"
+        /></label>
+        <label
+          ><span class="pair">循环相位<output id="ph" class="number"></output></span
+          ><input id="phase" type="range" min="0" max="143" value="0"
+        /></label>
+        <div class="pair">
+          <label><input id="shine" type="checkbox" checked />波光</label
+          ><label><input type="checkbox" id="mark" />标出波源</label>
+        </div>
+        <div class="actions"><button id="play">播放</button><button id="save">保存 PNG</button></div>
+        <div id="status" role="status">正在还原图层…</div>
+      </aside>
+    </section>
+  </main>
+  <script>
+    'use strict'
+    __KERNEL__
+    const { width: W, height: H, config, front, base: compressed } = __DATA__
+    const { line: L, sunX, first, second } = config,
+      R = H - L
+    const $ = (s) => document.getElementById(s)
+    const ctx = $('art').getContext('2d', { alpha: false })
+    const overlay = document.createElement('canvas')
+    const temp = document.createElement('canvas'),
+      scratch = temp.getContext('2d', { alpha: false })
+    const limit = (v, n) => Math.max(0, Math.min(n - 1, v))
+    let x = first.x,
+      y = first.y,
+      playing = false,
+      drag = false,
+      pending = 0,
+      time = 0,
+      exact,
+      fast
+    async function decode(str) {
+      const bytes = Uint8Array.from(atob(str), (c) => c.charCodeAt(0))
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))
+      return new Uint8Array(await new Response(stream).arrayBuffer())
+    }
+    function renderer(base, width, height, rows, above, sun) {
+      const area = { left: 0, top: height, right: width, bottom: height + rows }
+      const run = waterKernel().prepare({
+        width,
+        height,
+        source: base.subarray(0, width * height * 4),
+        rows,
+        sunX: sun,
+      })
+      const water = base.slice(width * height * 4)
+      return () => {
+        const { reflection, crests } = run({
+          x: (x * width) / W,
+          y: (y * rows) / R,
+          strength: +$('strength').value / 100,
+          phase: +$('phase').value / 144,
+        })
+        const amount = +$('opacity').value / 100
+        if (amount < 1)
+          for (let p = 3; p < reflection.length; p += 4) reflection[p] = Math.round(reflection[p] * amount)
+        const active = $('shine').checked ? [reflection, crests] : [reflection]
+        const wet = active.map((data) => ({ left: 0, top: height, imageData: { width, height: rows, data } }))
+        const raw = renderGuideCrop([...wet, ...above], area, water)
+        return new ImageData(new Uint8ClampedArray(raw.buffer), width, rows)
+      }
+    }
+    function draw() {
+      pending = 0
+      const draft = playing || drag
+      if (playing) $('phase').value = Math.floor((performance.now() - time) * 0.024) % 144
+      if (draft) {
+        scratch.putImageData(fast(), 0, 0)
+        ctx.drawImage(temp, 0, L, W, R)
+        ctx.drawImage(overlay, 0, L)
+      } else ctx.putImageData(exact(), 0, L)
+      $('pos').textContent = x + ' × ' + y
+      $('sw').textContent = $('strength').value + '%'
+      $('al').textContent = $('opacity').value + '%'
+      $('ph').textContent = +$('phase').value + 1 + ' / 144'
+      $('dot').style.left = (x / W) * 100 + '%'
+      $('dot').style.top = (y / R) * 100 + '%'
+      $('dot').hidden = !$('mark').checked && !drag
+      $('play').textContent = playing ? '暂停' : '播放'
+      $('status').textContent = draft ? '快速预览 · 暂停后还原原尺寸' : '原尺寸 · ' + W + ' × ' + H
+      const reset =
+        +$('strength').value === 100 &&
+        +$('opacity').value === 100 &&
+        $('shine').checked &&
+        +$('phase').value === 0
+      for (const [id, o] of [
+        ['west', first],
+        ['east', second],
+      ])
+        $(id).setAttribute('aria-pressed', reset && x === o.x && y === o.y)
+      $('calm').setAttribute('aria-pressed', +$('strength').value === 0)
+      if (playing) queue()
+    }
+    function queue() {
+      if (!pending) pending = requestAnimationFrame(draw)
+    }
+    function stop() {
+      playing = false
+      drag = false
+      queue()
+    }
+    function set(o) {
+      x = o.x
+      y = o.y
+      $('phase').value = 0
+      $('strength').value = $('opacity').value = 100
+      $('shine').checked = true
+      stop()
+    }
+    async function init() {
+      const base = await decode(compressed)
+      for (const l of front) l.imageData.data = await decode(l.imageData.data)
+      $('art').width = W
+      $('art').height = H
+      const top = renderGuideCrop(front, { left: 0, top: 0, right: W, bottom: L }, base.slice(0, 4 * W * L))
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(top.buffer), W, L), 0, 0)
+      exact = renderer(base, W, L, R, front, sunX)
+      const w = Math.ceil(W / 3),
+        h = Math.ceil(L / 3),
+        r = Math.ceil(R / 3)
+      temp.width = w
+      temp.height = r
+      const low = new Uint8Array(w * (h + r) * 4)
+      for (let j = 0, i = 0; j < h + r; j++)
+        for (let k = 0; k < w; k++, i += 4) {
+          const x = Math.floor(((k + 0.5) * W) / w),
+            y = j < h ? Math.floor(((j + 0.5) * L) / h) : L + Math.floor(((j - h + 0.5) * R) / r)
+          const p = (y * W + x) * 4
+          low.set(base.subarray(p, p + 4), i)
+        }
+      overlay.width = W
+      overlay.height = R
+      const fx = overlay.getContext('2d')
+      for (const { left, top, imageData: im } of front) {
+        const canvas = document.createElement('canvas')
+        canvas.width = im.width
+        canvas.height = im.height
+        canvas
+          .getContext('2d')
+          .putImageData(new ImageData(new Uint8ClampedArray(im.data.buffer), im.width, im.height), 0, 0)
+        fx.drawImage(canvas, left, top - L)
+      }
+      fast = renderer(low, w, h, r, [], (sunX * w) / W)
+      const pond = $('pond')
+      pond.style.height = (R / H) * 100 + '%'
+      function move(e) {
+        const b = pond.getBoundingClientRect()
+        x = limit(Math.round(((e.clientX - b.left) * W) / b.width), W)
+        y = limit(Math.round(((e.clientY - b.top) * R) / b.height), R)
+        queue()
+      }
+      pond.onpointerdown = (e) => {
+        pond.setPointerCapture(e.pointerId)
+        drag = true
+        move(e)
+      }
+      pond.onpointermove = (e) => {
+        if (pond.hasPointerCapture(e.pointerId)) move(e)
+      }
+      pond.onlostpointercapture = () => {
+        drag = false
+        queue()
+      }
+      pond.onkeydown = (e) => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+        if (!d) return
+        e.preventDefault()
+        x = limit(x + d[0] * 8, W)
+        y = limit(y + d[1] * 8, R)
+        queue()
+      }
+      $('west').onclick = () => set(first)
+      $('east').onclick = () => set(second)
+      $('calm').onclick = () => {
+        $('strength').value = 0
+        stop()
+      }
+      $('mark').onchange = $('shine').onchange = queue
+      for (const id of ['strength', 'phase', 'opacity']) {
+        const s = $(id)
+        s.oninput = () => {
+          if (id === 'phase') playing = false
+          drag = true
+          queue()
+        }
+        s.onchange = s.onblur = () => {
+          drag = false
+          queue()
+        }
+      }
+      $('play').onclick = () => {
+        playing = !playing
+        time = performance.now() - Number($('phase').value) / 0.024
+        queue()
+      }
+      $('save').onclick = () => {
+        stop()
+        cancelAnimationFrame(pending)
+        draw()
+        $('art').toBlob((blob) => {
+          const a = document.createElement('a')
+          a.download = 'Tide-' + x + '-' + y + '.png'
+          a.href = URL.createObjectURL(blob)
+          a.click()
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+        })
+      }
+      draw()
+    }
+    init().catch((e) => {
+      $('status').textContent = '载入失败，请用支持解压缩流的浏览器打开。'
+      console.error(e)
+    })
+  </script>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        padding: 16px;
+        color: var(--uxp-host-text-color);
+      }
+      #tag {
+        color: #7ad9c8;
+        font-size: 11px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        margin-bottom: 9px;
+      }
+      #title {
+        font-size: 18px;
+        font-weight: bold;
+      }
+      #count {
+        margin: 16px 0 7px;
+        font-size: 12px;
+      }
+      #track {
+        height: 3px;
+        background-color: #202a31;
+      }
+      #bar {
+        height: 3px;
+        width: 0%;
+        background-color: #7ad9c8;
+      }
+      #step {
+        margin: 10px 0 2px;
+        height: 36px;
+      }
+      #buttons {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        margin: 12px 0;
+      }
+      #note {
+        font-size: 11px;
+        opacity: 0.8;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tag">ATELIER / LIVE</div>
+    <div id="title"></div>
+    <div id="count"></div>
+    <div id="track"><div id="bar"></div></div>
+    <div id="step">从一张新画布开始</div>
+    <sp-checkbox id="slow" checked>慢放笔触</sp-checkbox>
+    <sp-checkbox id="compare" style="display: none">绘后逐组对照并保存局部</sp-checkbox>
+    <div id="buttons">
+      <sp-button id="play" variant="cta">开始绘制</sp-button><sp-button id="stop" disabled>停止</sp-button>
+    </div>
+    <sp-divider></sp-divider>
+    <div id="note">每次新建并另存 PSD。绘制中切换文档或编辑会停止。选中组时，展开并选像素层即可补画。</div>
+    <script src="main.js"></script>
+  </body>
+</html>

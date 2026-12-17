@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>PS Atelier · 观察台</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #14161f;
+      color: #f6f2f4;
+      font:
+        14px/1.5 'Microsoft YaHei',
+        sans-serif;
+      --peach: #ffca99;
+      --line: #383946;
+      --muted: #b5b5c9;
+    }
+    header,
+    .row,
+    nav,
+    .options,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 18px 3vw;
+      border-bottom: 1px solid var(--line);
+      gap: 14px;
+    }
+    header b {
+      font: italic 26px Georgia;
+      color: var(--peach);
+    }
+    header span:first-of-type {
+      letter-spacing: 0.25em;
+    }
+    header small {
+      margin-left: auto;
+    }
+    small,
+    footer,
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    main {
+      max-width: 1920px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 20px;
+      padding: 18px 3vw;
+    }
+    button,
+    select,
+    input,
+    textarea,
+    .file {
+      background: #272936;
+      color: inherit;
+      font: inherit;
+      border: 1px solid #444553;
+      border-radius: 7px;
+      padding: 7px 11px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .file,
+    button,
+    select,
+    input[type='range'] {
+      cursor: pointer;
+    }
+    button:hover,
+    .file:hover,
+    button:focus-visible {
+      border-color: var(--peach);
+    }
+    button[aria-pressed='true'],
+    .save {
+      color: #211b20;
+      background: var(--peach);
+      border-color: transparent;
+    }
+    input[type='file'] {
+      display: none;
+    }
+    input[type='range'] {
+      accent-color: var(--peach);
+      padding: 0;
+      flex: 1;
+      max-width: 185px;
+    }
+    nav {
+      margin-bottom: 12px;
+    }
+    nav span {
+      margin-left: auto;
+    }
+    section {
+      min-width: 0;
+    }
+    #view {
+      position: relative;
+      height: clamp(335px, 63vh, 930px);
+      overflow: hidden;
+      background: #0f1017;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #view b {
+      position: absolute;
+      top: 14px;
+      max-width: 44%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: #161826ce;
+      color: white;
+      font-weight: 400;
+      padding: 5px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    #left {
+      left: 12px;
+    }
+    #right {
+      right: 12px;
+    }
+    #msg {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      top: 42%;
+      text-align: center;
+      font-size: 17px;
+      pointer-events: none;
+    }
+    footer {
+      margin: 9px 0 14px;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+    #sample {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    i {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid #fff5;
+    }
+    #stages {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      align-items: center;
+      padding: 4px 0;
+    }
+    #stages button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #stages button span {
+      opacity: 0.72;
+      margin-right: 8px;
+    }
+    aside {
+      background: #1c1e29;
+      border-radius: 12px;
+      padding: 15px 17px;
+      align-self: start;
+      border: 1px solid var(--line);
+    }
+    h3 {
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      margin: 0 0 10px;
+      color: var(--peach);
+    }
+    .group + .group {
+      margin-top: 16px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+    }
+    .row + .row,
+    .note {
+      margin-top: 9px;
+    }
+    .row select,
+    .row input:not([type='range']),
+    .row label.file {
+      flex: 1;
+    }
+    .row label.file {
+      text-align: center;
+    }
+    #notes {
+      margin: 9px 0 4px;
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+      font-size: 13px;
+    }
+    #readout {
+      font:
+        12px/1.6 Consolas,
+        monospace;
+      color: #cdcee1;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 930px) {
+      main {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+        gap: 12px;
+      }
+      header {
+        padding: 12px 14px;
+      }
+      #view {
+        height: 52vh;
+        min-height: 265px;
+      }
+      header small {
+        display: none;
+      }
+      nav span {
+        margin-left: 0;
+      }
+      nav {
+        gap: 5px;
+      }
+      button,
+      .file,
+      select {
+        padding: 6px 8px;
+      }
+      nav input[type='range'] {
+        max-width: 118px;
+      }
+      aside {
+        width: 100%;
+      }
+    }
+  </style>
+  <header><b>Atelier</b><span>观察台</span><small>本地对照　/　参考图只读</small></header>
+  <main>
+    <section>
+      <nav>
+        <button data-mode="split">分隔</button><button data-mode="blend">叠图</button
+        ><button data-mode="solo">单看</button>
+        <input type="range" id="mix" min="0" max="100" value="50" aria-label="分隔位置或叠图比例" />
+        <button id="mirror">镜像</button><button id="mono">灰度</button><button id="edge">边缘</button>
+        <span><button id="fit">适合窗口</button></span>
+      </nav>
+      <div id="view">
+        <canvas id="c" aria-label="拖动平移，滚轮同步缩放，点击取色"></canvas><b id="left">参考</b
+        ><b id="right">阶段</b>
+        <div id="msg">选入本机参考图与阶段图，或载入此前保存的记录</div>
+      </div>
+      <footer><span id="stat">拖动平移 · 滚轮缩放</span><span id="sample"></span></footer>
+      <div id="stages"></div>
+      <div class="note">
+        滚轮以指针为中心缩放，拖动画面同步平移。点选局部，读取两侧原始颜色并记录对应坐标。
+      </div>
+    </section>
+    <aside>
+      <div class="group">
+        <h3>01　图像与阶段</h3>
+        <div class="row">
+          <label class="file"
+            >选参考图<input id="ref" type="file" accept="image/png,image/jpeg,image/webp"
+          /></label>
+          <label class="file"
+            >选阶段图<input id="work" multiple type="file" accept="image/png,image/jpeg,image/webp" /></label
+          ><button id="play">回放</button>
+        </div>
+        <div id="info" class="note">可多选阶段图，按文件顺序排列</div>
+      </div>
+      <div class="group">
+        <h3>02　对齐参考图</h3>
+        <div class="row">
+          <label for="scale">倍率</label
+          ><input type="number" min=".01" max="20" step=".01" value="1" id="scale" /><button id="reset">
+            重置
+          </button>
+        </div>
+        <div class="row">
+          X<input type="number" id="dx" aria-label="横移" value="0" />Y<input
+            type="number"
+            id="dy"
+            aria-label="纵移"
+            value="0"
+          />
+        </div>
+        <div class="note">按阶段图像素调整。按住 Shift 拖动可单独平移参考图。</div>
+      </div>
+      <div class="group">
+        <h3>03　试验记录</h3>
+        <div class="row">
+          <label class="file">载入配方<input type="file" id="recipe" accept=".json" /></label
+          ><button id="pin">记下局部</button>
+        </div>
+        <div id="pairs" class="row"></div>
+        <p id="readout">尚未选择局部</p>
+        <input id="variable" placeholder="改变的参数，如笔尖硬度" aria-label="变更项" style="width: 100%" />
+        <textarea
+          id="notes"
+          placeholder="为什么改，哪里更合适，哪里失败？"
+          aria-label="原因与反例"
+        ></textarea>
+        <div class="row">
+          <button class="save" id="save">保存记录</button
+          ><label class="file">读取记录<input type="file" id="load" accept=".json" /></label>
+        </div>
+        <div id="notice" role="status" class="note">记录含视图、配方、笔记与局部对照，保存在本机。</div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      cv = $('c'),
+      ctx = cv.getContext('2d', { willReadFrequently: true })
+    const preset = /*STUDIO*/ null
+    let base,
+      frames = [],
+      index = 0,
+      mode = 'split',
+      zoom = 1,
+      cx = 0,
+      cy = 0,
+      pan,
+      timer,
+      pins = [],
+      recipes = [],
+      marks = [],
+      names = []
+    const flags = { mirror: false, mono: false, edge: false }
+    const n = (id) => Number($(id).value) || 0,
+      scale = () => Math.max(0.01, Math.min(20, n('scale'))),
+      flip = () => (flags.mirror ? -1 : 1)
+    const frame = () => frames[index],
+      clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+    const notice = (t) => ($('notice').textContent = t)
+    function pixelAt(x, y) {
+      return [cx + (flip() * (x - cv.width / 2)) / zoom, cy + (y - cv.height / 2) / zoom]
+    }
+    function refPoint(x, y) {
+      return [(x - n('dx')) / scale(), (y - n('dy')) / scale()]
+    }
+    function fit() {
+      const im = frame() || base
+      if (!im) return
+      cx = im.width / 2
+      cy = im.height / 2
+      zoom = Math.min(cv.width / im.width, cv.height / im.height)
+      draw()
+    }
+    function draw() {
+      const w = cv.width,
+        h = cv.height,
+        cut = n('mix') / 100
+      const active = frame() || base
+      $('msg').hidden = !!active
+      $('left').hidden = mode === 'solo' || !base
+      $('right').hidden = !frame()
+      $('right').textContent = names[index] || '阶段'
+      $('mix').disabled = mode === 'solo'
+      document
+        .querySelectorAll('[data-mode]')
+        .forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode))
+      for (const k in flags) $(k).setAttribute('aria-pressed', flags[k])
+      ctx.clearRect(0, 0, w, h)
+      if (!active) return
+      function place(im, ref, alpha) {
+        if (!im) return
+        ctx.save()
+        ctx.globalAlpha = alpha
+        ctx.translate(w / 2, h / 2)
+        ctx.scale(zoom * flip(), zoom)
+        ctx.translate(-cx, -cy)
+        if (ref) {
+          ctx.translate(n('dx'), n('dy'))
+          ctx.scale(scale(), scale())
+        }
+        ctx.drawImage(im, 0, 0)
+        ctx.restore()
+      }
+      place(active, false, 1)
+      if (mode !== 'solo' && base && frame()) {
+        ctx.save()
+        if (mode === 'split') {
+          ctx.beginPath()
+          ctx.rect(0, 0, cut * w, h)
+          ctx.clip()
+          ctx.clearRect(0, 0, w, h)
+        }
+        place(base, true, mode === 'split' ? 1 : cut)
+        ctx.restore()
+      }
+      if (flags.mono || flags.edge) {
+        const d = ctx.getImageData(0, 0, w, h),
+          a = d.data,
+          g = new Uint8ClampedArray(w * h)
+        for (let i = 0; i < g.length; i++)
+          g[i] = 0.2126 * a[4 * i] + 0.7152 * a[4 * i + 1] + 0.0722 * a[4 * i + 2]
+        for (let i = 0; i < g.length; i++) {
+          const v = flags.edge
+            ? Math.hypot(i % w ? g[i] - g[i - 1] : 0, i >= w ? g[i] - g[i - w] : 0) * 4
+            : g[i]
+          a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = v
+        }
+        ctx.putImageData(d, 0, 0)
+      }
+      if (base && frame() && mode === 'split') {
+        ctx.fillStyle = '#ffe2b7'
+        ctx.fillRect(Math.floor(cut * w), 0, 1, h)
+      }
+      $('stat').textContent =
+        active.width +
+        ' × ' +
+        active.height +
+        '　/　' +
+        Math.round(zoom * 100) +
+        '%　/　' +
+        (index + 1) +
+        ' / ' +
+        Math.max(frames.length, 1)
+      $('info').textContent =
+        (names[index] || '参考') + '　·　' + (base ? base.width + ' × ' + base.height : '未选择参考')
+      for (const [i, b] of [...$('stages').children].entries()) b.setAttribute('aria-pressed', i === index)
+    }
+    function stages() {
+      $('stages').replaceChildren()
+      names.forEach((name, i) => {
+        const b = document.createElement('button'),
+          num = document.createElement('span')
+        num.textContent = String(i + 1).padStart(2, '0')
+        b.append(num, document.createTextNode(name))
+        b.onclick = () => {
+          index = i
+          draw()
+        }
+        $('stages').append(b)
+      })
+      draw()
+    }
+    function thumb(im, [x, y], size = 1) {
+      if (!im) return null
+      const c = document.createElement('canvas')
+      c.width = c.height = size
+      const g = c.getContext('2d')
+      g.drawImage(im, -Math.floor(x) + Math.floor(size / 2), -Math.floor(y) + Math.floor(size / 2))
+      if (size > 1) return c.toDataURL()
+      return (
+        '#' +
+        Array.from(g.getImageData(0, 0, 1, 1).data)
+          .map((v) => v.toString(16).padStart(2, '0'))
+          .join('')
+      )
+    }
+    function sample(x, y) {
+      const point = pixelAt(x, y),
+        target = refPoint(...point)
+      const swatches = [thumb(base, target), thumb(frame(), point)]
+      $('sample').replaceChildren()
+      for (const color of swatches)
+        if (color) {
+          const i = document.createElement('i')
+          i.style.background = color
+          $('sample').append(i, document.createTextNode(color))
+        }
+      const pos = { point, target, swatches, stage: index }
+      marks.push(pos)
+      if (marks.length > 24) marks.shift()
+      $('readout').textContent =
+        'A ' + target.map(Math.floor).join(', ') + '　↔　B ' + point.map(Math.floor).join(', ')
+    }
+    function snapshot() {
+      const p = marks.findLast((m) => m.stage === index)?.point ?? [cx, cy]
+      const t = refPoint(...p)
+      return {
+        stage: index,
+        point: p,
+        target: t,
+        reference: thumb(base, t, 160),
+        result: thumb(frame(), p, 160),
+        variable: $('variable').value,
+        reason: $('notes').value,
+        recipe: recipes[index] ?? recipes[0] ?? null,
+      }
+    }
+    function showPins() {
+      $('pairs').replaceChildren()
+      for (const [i, p] of pins.entries()) {
+        const b = document.createElement('button')
+        b.textContent = '局部 ' + (i + 1)
+        b.onclick = () => {
+          stop()
+          index = p.stage
+          ;[cx, cy] = p.point
+          zoom = Math.min(cv.width, cv.height) / 320
+          $('variable').value = p.variable
+          $('notes').value = p.reason
+          draw()
+          notice('局部 ' + (i + 1) + ' · ' + names[index])
+        }
+        $('pairs').append(b)
+      }
+    }
+    function record() {
+      return {
+        format: 'atelier-review-1',
+        reference: base?.title,
+        stages: names,
+        index,
+        mode,
+        flags,
+        zoom,
+        cx,
+        cy,
+        mix: n('mix'),
+        scale: scale(),
+        dx: n('dx'),
+        dy: n('dy'),
+        viewport: [cv.width, cv.height],
+        marks,
+        recipes,
+        variable: $('variable').value,
+        reason: $('notes').value,
+        pins,
+      }
+    }
+    function restore(r) {
+      if (
+        r.format !== 'atelier-review-1' ||
+        !Array.isArray(r.pins) ||
+        !Array.isArray(r.marks) ||
+        !Array.isArray(r.recipes) ||
+        !['blend', 'solo', 'split'].includes(r.mode) ||
+        ![r.cx, r.cy, r.zoom, r.scale, r.mix, r.dx, r.dy].every(Number.isFinite) ||
+        r.zoom <= 0
+      )
+        throw Error()
+      if (JSON.stringify(r.stages) !== JSON.stringify(names) || r.reference !== base?.title) throw Error()
+      if (
+        r.pins.length > 24 ||
+        r.marks.length > 24 ||
+        [...r.pins, ...r.marks].some(
+          (p) =>
+            !Number.isInteger(p.stage) ||
+            p.stage < 0 ||
+            p.stage >= frames.length ||
+            !Array.isArray(p.point) ||
+            p.point.length !== 2 ||
+            !p.point.every(Number.isFinite)
+        )
+      )
+        throw Error()
+      index = clamp(Math.floor(r.index) || 0, 0, Math.max(frames.length - 1, 0))
+      mode = r.mode
+      for (const k in flags) flags[k] = r.flags?.[k] === true
+      zoom = r.zoom
+      cx = r.cx
+      cy = r.cy
+      for (const k of ['mix', 'scale', 'dx', 'dy']) $(k).value = r[k]
+      pins = r.pins
+      showPins()
+      marks = r.marks
+      recipes = r.recipes
+      $('variable').value = r.variable
+      $('notes').value = r.reason
+      draw()
+      notice('已载入 ' + pins.length + ' 个局部。请核对同名原图。')
+    }
+    async function picture(url, title) {
+      const im = new Image()
+      im.title = title
+      await new Promise((done, fail) => {
+        im.onload = done
+        im.onerror = fail
+        im.src = url
+      })
+      if (im.width * im.height > 16777216) throw Error()
+      return im
+    }
+    async function loadFile(f) {
+      if (!/^image\/(png|webp|jpeg)$/.test(f.type)) throw Error()
+      const url = URL.createObjectURL(f)
+      try {
+        return await picture(url, f.name)
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+    }
+    function stop() {
+      clearInterval(timer)
+      timer = null
+      $('play').textContent = '回放'
+    }
+    for (const id of ['ref', 'work', 'recipe', 'load'])
+      $(id).onchange = async (e) => {
+        const list = [...e.target.files]
+        e.target.value = ''
+        if (!list.length) return
+        stop()
+        try {
+          if (id === 'ref' || id === 'work') {
+            if (list.length > 12) throw Error()
+            if (id === 'ref') base = await loadFile(list[0])
+            else {
+              const values = await Promise.all(list.map(loadFile))
+              frames = values
+              names = list.map((f) => f.name)
+              index = 0
+              recipes = []
+            }
+            marks = []
+            pins = []
+            showPins()
+            $('readout').textContent = '尚未选择局部'
+            $('sample').replaceChildren()
+            stages()
+            fit()
+            notice('图像已载入，局部记录已重置')
+          } else {
+            if (list[0].size > 16777216) throw Error()
+            const obj = JSON.parse(await list[0].text())
+            if (id === 'load') restore(obj)
+            else {
+              recipes = Array.isArray(obj) ? obj : [obj]
+              notice('已记录配方，共 ' + recipes.length + ' 份')
+            }
+          }
+        } catch {
+          notice('读取失败，请检查文件格式、数量及记录对应的图片。')
+        }
+      }
+    cv.onwheel = (e) => {
+      e.preventDefault()
+      const [x, y] = pixelAt(e.offsetX, e.offsetY)
+      zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.01, 32)
+      cx = x - (flip() * (e.offsetX - cv.width / 2)) / zoom
+      cy = y - (e.offsetY - cv.height / 2) / zoom
+      draw()
+    }
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId)
+      pan = [e.offsetX, e.offsetY, cx, cy, n('dx'), n('dy'), e.shiftKey]
+    }
+    cv.onpointermove = (e) => {
+      if (!pan) return
+      const [x, y, u, v, a, b, ref] = pan,
+        dx = ((x - e.offsetX) * flip()) / zoom,
+        dy = (y - e.offsetY) / zoom
+      if (ref) {
+        $('dx').value = Math.round(a - dx)
+        $('dy').value = Math.round(b - dy)
+      } else {
+        cx = u + dx
+        cy = v + dy
+      }
+      draw()
+    }
+    cv.onpointerup = (e) => {
+      if (pan && Math.hypot(e.offsetX - pan[0], e.offsetY - pan[1]) < 3) sample(e.offsetX, e.offsetY)
+      pan = null
+    }
+    cv.onpointercancel = () => (pan = null)
+    $('fit').onclick = fit
+    $('reset').onclick = () => {
+      $('scale').value = 1
+      $('dx').value = $('dy').value = 0
+      draw()
+    }
+    $('play').onclick = () => {
+      if (timer) return stop()
+      if (frames.length < 2) return notice('请先选择至少两个阶段')
+      $('play').textContent = '暂停'
+      timer = setInterval(() => {
+        index = (index + 1) % frames.length
+        draw()
+      }, 1350)
+    }
+    for (const k in flags)
+      $(k).onclick = () => {
+        flags[k] = !flags[k]
+        draw()
+      }
+    for (const k of ['mix', 'scale', 'dx', 'dy']) $(k).oninput = draw
+    document.querySelectorAll('[data-mode]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          mode = b.dataset.mode
+          draw()
+        })
+    )
+    $('pin').onclick = () => {
+      if (!frame() || !base) return notice('请先选择参考图与阶段图')
+      if (pins.length >= 24) return notice('本次已记录 24 个局部')
+      pins.push(snapshot())
+      showPins()
+      notice('已记下 ' + pins.length + ' 个局部与对应配方')
+    }
+    $('save').onclick = () => {
+      const file = new Blob([JSON.stringify(record())], { type: 'application/json' })
+      if (file.size > 16777216) return notice('记录超过 16 MiB，请减小配方。')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(file)
+      a.download = 'Atelier-review.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    }
+    new ResizeObserver(() => {
+      const old = cv.width
+      cv.width = cv.clientWidth
+      cv.height = cv.clientHeight
+      if (old === 300) fit()
+      else draw()
+    }).observe(cv)
+    async function boot() {
+      if (!preset) return draw()
+      $('msg').textContent = '正在载入本机对照图…'
+      base = await picture(preset.reference, '原稿')
+      names = preset.names
+      frames = await Promise.all(preset.images.map((s, i) => picture(s, names[i])))
+      $('variable').value = preset.variable || ''
+      $('notes').value = preset.reason || ''
+      recipes = preset.recipes
+      index = frames.length - 1
+      stages()
+      fit()
+      if (preset.mix) {
+        $('mix').value = preset.mix
+      }
+      if (preset.focus) {
+        ;[cx, cy] = preset.focus
+        zoom = Math.min(cv.width / 1280, cv.height / 800)
+        draw()
+      }
+    }
+    boot().catch(() => notice('样张载入失败'))
+  </script>
+</html>

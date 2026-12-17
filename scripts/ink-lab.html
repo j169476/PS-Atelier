@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+  />
+  <title>Atelier · 试笔台</title>
+  <style>
+    :root {
+      --edge: #e1dce7;
+      --soft: #74697f;
+      --violet: #684f8c;
+      --paper: white;
+      accent-color: var(--violet);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f4f9;
+      color: #332a42;
+      font:
+        14px/1.65 system-ui,
+        'Microsoft Yahei',
+        sans-serif;
+    }
+    main {
+      width: min(1160px, 94%);
+      margin: auto;
+      padding: 5vh 0;
+    }
+    header,
+    nav,
+    .row,
+    label,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header,
+    .row {
+      flex-wrap: wrap;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    small {
+      color: var(--violet);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 3px 0;
+      font:
+        500 32px/1.5 Georgia,
+        SimSun,
+        serif;
+      letter-spacing: 0.05em;
+    }
+    h1 i {
+      font: italic 24px Georgia;
+      color: #9b85b6;
+      letter-spacing: 0;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 268px;
+      gap: 18px;
+    }
+    section,
+    aside {
+      border: 1px solid var(--edge);
+      background: #fff;
+      border-radius: 17px;
+      min-width: 0;
+      padding: 21px 23px;
+    }
+    #paper {
+      border: 1px solid var(--edge);
+      background: var(--paper);
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      margin: 18px 0;
+      height: clamp(280px, 43vh, 555px);
+      padding: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      object-fit: contain;
+      grid-area: 1/1;
+    }
+    #paper {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid var(--edge);
+      border-radius: 9px;
+      padding: 7px 13px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: var(--violet);
+    }
+    button[aria-pressed='true'],
+    #save {
+      background: var(--violet);
+      color: white;
+      border-color: transparent;
+    }
+    #source {
+      max-width: 100%;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    nav {
+      gap: 6px;
+    }
+    nav button {
+      padding: 5px 10px;
+    }
+    #paper-switch button {
+      padding: 4px 11px;
+    }
+    label {
+      margin: 18px 0 6px;
+    }
+    output,
+    #stats {
+      font-variant-numeric: tabular-nums;
+      color: var(--soft);
+      font-size: 13px;
+    }
+    input {
+      width: 100%;
+      margin: 0;
+      cursor: pointer;
+      min-width: 0;
+    }
+    section .row:last-child {
+      flex-wrap: nowrap;
+    }
+    #play {
+      white-space: nowrap;
+    }
+    #progressValue {
+      min-width: 3.2em;
+      text-align: right;
+    }
+    #ramp {
+      height: 8px;
+      border: 1px solid #0001;
+      border-radius: 10px;
+      margin: 11px 0 18px;
+    }
+    aside .row {
+      border-top: 1px solid var(--edge);
+      padding-top: 14px;
+      margin-top: 22px;
+    }
+    footer {
+      flex-wrap: wrap;
+      color: var(--soft);
+      font-size: 12px;
+      margin-top: 17px;
+    }
+    #stats {
+      font-size: 12px;
+    }
+    small,
+    #stats {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 820px) {
+      #grid {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding: 20px 0;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      #paper {
+        height: 290px;
+      }
+      section,
+      aside {
+        padding: 15px;
+      }
+      aside label {
+        margin: 10px 0 4px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>PS ATELIER &nbsp; / &nbsp; INK 01</small>
+        <h1>试笔台 <i>Stroke study</i></h1>
+      </div>
+      <select id="source" aria-label="选择笔迹"></select>
+    </header>
+    <div id="grid">
+      <section>
+        <div class="row">
+          <nav><button id="old">原笔</button><button id="draft">试笔</button></nav>
+          <nav id="paper-switch"><button id="light">白纸</button><button id="dark">深底</button></nav>
+        </div>
+        <div id="paper"><canvas aria-label="笔迹预览"></canvas></div>
+        <div class="row">
+          <button id="play">重放</button
+          ><input id="progress" aria-label="绘制进度" type="range" min="0" max="100" value="100" /><output
+            id="progressValue"
+            >100%</output
+          >
+        </div>
+      </section>
+      <aside>
+        <small>沿线配色</small>
+        <div id="ramp"></div>
+        <label for="flow">流量倍率<output id="vflow"></output></label>
+        <input type="range" id="flow" min="1" max="200" value="100" />
+        <label for="opacity">整笔不透明度<output id="vopacity"></output></label>
+        <input type="range" id="opacity" min="0.1" max="100" step="0.1" />
+        <label for="hardness">硬度<output id="vhardness"></output></label>
+        <input type="range" id="hardness" min="0" max="100" step="0.1" />
+        <label for="grain">颗粒<output id="vgrain"></output></label>
+        <input type="range" id="grain" min="0" max="100" step="0.1" />
+        <div class="row"><button id="reset">复原</button><button id="save">保存试笔参数</button></div>
+      </aside>
+    </div>
+    <footer><span id="stats"></span><span>单笔离线预览 · 切换笔迹会复原参数 · 不写入 Photoshop</span></footer>
+  </main>
+  <script>
+    /*engine*/
+    const study = /*study*/ null
+    const el = (id) => document.getElementById(id)
+    const canvas = document.querySelector('canvas'),
+      ctx = canvas.getContext('2d')
+    let current,
+      trial,
+      engine,
+      pen,
+      request,
+      original = false,
+      previous = 0
+    const controls = ['flow', 'opacity', 'hardness', 'grain']
+    const press = (id, on) => el(id).setAttribute('aria-pressed', String(on))
+    const show = (percent) => {
+      const target = percent / 100
+      if (target < previous) pen = engine.pen()
+      const bytes = pen.advance(target)
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer), canvas.width, canvas.height), 0, 0)
+      previous = target
+      el('progress').value = percent
+      el('progressValue').textContent = percent + '%'
+    }
+    function stop() {
+      cancelAnimationFrame(request)
+      request = null
+      el('play').textContent = '重放'
+    }
+    function render(isOriginal = false) {
+      stop()
+      original = isOriginal
+      press('old', original)
+      press('draft', !original)
+      const { source, line, bounds } = current
+      const brush = original ? source.ink : trial
+      engine = inkEngine(line, source.widths, brush, bounds)
+      pen = engine.pen()
+      previous = 0
+      show(Number(el('progress').value))
+    }
+    function paper(dark) {
+      press('light', !dark)
+      press('dark', dark)
+      document.documentElement.style.setProperty('--paper', dark ? '#292637' : '#fff')
+    }
+    function reset() {
+      const { source, bounds, samples } = current
+      trial = JSON.parse(JSON.stringify(source.ink))
+      canvas.width = bounds.right - bounds.left
+      canvas.height = bounds.bottom - bounds.top
+      el('stats').textContent =
+        trial.id +
+        '   ·   ' +
+        samples +
+        ' 次采样   ·   ' +
+        canvas.width +
+        ' × ' +
+        canvas.height +
+        ' px   ·   seed ' +
+        trial.seed
+      el('ramp').style.background =
+        'linear-gradient(to right,' +
+        trial.colors.map(([t, r, g, b]) => 'rgb(' + [r, g, b] + ') ' + 100 * t + '%').join(',') +
+        ')'
+      for (const key of controls) {
+        el(key).value = key === 'flow' ? 100 : trial[key] * 100
+        el('v' + key).textContent = el(key).value + '%'
+      }
+      el('progress').value = 100
+      render()
+    }
+    for (const id of controls)
+      el(id).oninput = () => {
+        const value = +el(id).value
+        el('v' + id).textContent = value + '%'
+        if (id === 'flow')
+          trial.flow = current.source.ink.flow.map(([t, a]) => [t, Math.min(1, (a * value) / 100)])
+        else trial[id] = value / 100
+        render()
+      }
+    el('play').onclick = () => {
+      if (request) {
+        stop()
+        return
+      }
+      el('play').textContent = '暂停'
+      const start = performance.now()
+      function frame(now) {
+        const p = Math.min(100, Math.max(0, Math.floor((now - start) / 16)))
+        show(p)
+        if (p < 100) request = requestAnimationFrame(frame)
+        else stop()
+      }
+      frame(start)
+    }
+    el('source').onchange = () => {
+      current = study.layers[Number(el('source').value)]
+      paper(current.source.ink.colors.every((c) => c[1] + c[2] + c[3] > 630))
+      reset()
+    }
+    el('progress').oninput = () => {
+      stop()
+      show(+el('progress').value)
+    }
+    el('old').onclick = () => render(true)
+    el('draft').onclick = () => render(false)
+    el('reset').onclick = reset
+    el('light').onclick = () => paper(false)
+    el('dark').onclick = () => paper(true)
+    el('save').onclick = () => {
+      const data = { width: study.width, height: study.height, layer: { ...current.source, ink: trial } }
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+      link.download = trial.id + '-trial.json'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+    }
+    study.layers.forEach(({ source }, i) =>
+      el('source').add(
+        new Option(String(i + 1).padStart(2, '0') + ' / ' + study.layers.length + '   ' + source.name, i)
+      )
+    )
+    const scores = study.layers.map(
+      ({ source: { ink } }) => ink.opacity * (0.4 + ink.grain) * ink.colors.length
+    )
+    el('source').value = String(scores.indexOf(Math.max(...scores)))
+    el('source').onchange()
+  </script>
+</html>

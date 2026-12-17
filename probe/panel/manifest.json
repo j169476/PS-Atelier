@@ -1,0 +1,17 @@
+{
+  "manifestVersion": 5,
+  "id": "local.psatelier.q10",
+  "name": "PS Atelier Q10",
+  "version": "0.1.0",
+  "main": "index.html",
+  "host": [{ "app": "PS", "minVersion": "25.9.0", "data": { "apiVersion": 2 } }],
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "atelierLink",
+      "label": { "default": "PS Atelier · Q10" },
+      "minimumSize": { "width": 250, "height": 180 },
+      "preferredDockedSize": { "width": 280, "height": 230 }
+    }
+  ]
+}

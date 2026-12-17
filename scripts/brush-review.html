@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:"
+    />
+    <title>PS Atelier · 试笔室</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #202737;
+        --muted: #5b6579;
+        --edge: #d4d8e0;
+        --accent: #215b59;
+        --paper: #f5f5f3;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        font:
+          14px/1.6 system-ui,
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 30px 32px 60px;
+      }
+      header,
+      nav,
+      .tools,
+      .tab,
+      .bar,
+      .t {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      .tools,
+      .bar {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid var(--edge);
+        padding-bottom: 17px;
+      }
+      .brand,
+      small,
+      .tag {
+        font:
+          600 12px/1.5 Consolas,
+          monospace;
+        letter-spacing: 0.09em;
+      }
+      .brand {
+        color: var(--accent);
+      }
+      small {
+        font-weight: normal;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 22px 0 5px;
+        font:
+          600 33px/1.42 Georgia,
+          'SimSun',
+          serif;
+        letter-spacing: 0.06em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      button,
+      input {
+        font: inherit;
+        border: 1px solid var(--edge);
+        padding: 7px 14px;
+        border-radius: 6px;
+        background: white;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      nav button {
+        padding: 5px 12px;
+        border-color: transparent;
+        background: transparent;
+      }
+      nav {
+        gap: 2px;
+      }
+      .tools {
+        margin: 20px 0 15px;
+      }
+      .tab {
+        gap: 6px;
+      }
+      input[type='search'] {
+        width: min(270px, 100%);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(160px, 1fr) 256px 256px minmax(180px, 1fr);
+        align-items: center;
+        column-gap: 22px;
+        border-bottom: 1px solid var(--edge);
+        padding: 8px 14px;
+      }
+      .title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        border-top: 2px solid var(--ink);
+        padding: 10px 14px;
+      }
+      .entry:hover {
+        background: #e9eeec;
+      }
+      .stamp {
+        width: 256px;
+        height: 96px;
+        border-radius: 5px;
+        background-repeat: no-repeat;
+      }
+      .tag {
+        color: var(--accent);
+        padding-right: 10px;
+      }
+      b {
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      .info {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .settings {
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .stats {
+        font-variant-numeric: tabular-nums;
+      }
+      footer {
+        margin-top: 15px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #stage {
+        position: relative;
+        width: min(100%, 512px);
+        margin: 22px auto 0;
+      }
+      #stage img {
+        border-radius: 8px;
+        display: block;
+        width: 100%;
+      }
+      #after {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(0 50% 0 0);
+      }
+      #divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background: white;
+      }
+      #slider {
+        display: block;
+        width: min(100%, 512px);
+        margin: 16px auto;
+        accent-color: var(--accent);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          padding: 12px 0;
+        }
+        .title {
+          display: none;
+        }
+        .meta,
+        .settings {
+          grid-column: 1/-1;
+        }
+        .stamp {
+          max-width: 100%;
+        }
+        .settings {
+          padding-bottom: 4px;
+        }
+      }
+      @media (max-width: 640px) {
+        main {
+          padding: 16px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          justify-items: center;
+        }
+        .meta,
+        .settings {
+          width: 100%;
+        }
+        .tools {
+          align-items: flex-start;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .tab button {
+          font-size: 12px;
+          padding: 6px 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">PS ATELIER　/　17　　BRUSH STUDIES</div>
+        <nav id="tabs" aria-label="来源"></nav>
+      </header>
+      <h1 id="heading"></h1>
+      <p id="description"></p>
+      <section id="samples">
+        <div class="tools">
+          <div class="tab" id="modes"></div>
+          <input aria-label="搜索笔刷" id="search" type="search" placeholder="搜索名称、用途或序号" />
+        </div>
+        <div class="grid title">
+          <span id="count"></span><span id="left"></span><span id="right"></span
+          ><span>右栏参数与笔迹特征</span>
+        </div>
+        <div id="rows" aria-live="polite"></div>
+        <footer>
+          编号对应本页试笔顺序，索引供 MCP
+          选择。标签据当前笔迹估计，换尺寸和纸面后可能改变。此页仅读取本地试笔结果。
+        </footer>
+      </section>
+      <section id="touch" hidden>
+        <div id="stage">
+          <img id="before" alt="原画指尖" /><img id="after" alt="补笔后的指尖" />
+          <div id="divider"></div>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="slider" aria-label="补笔占比" />
+        <div class="bar" style="max-width: 512px; margin: auto">
+          <button id="showAfter">全部补画后</button><small id="stat"></small
+          ><button id="showBefore">全部原稿</button>
+        </div>
+      </section>
+    </main>
+    <script type="application/json" id="data">
+      <!-- DATA -->
+    </script>
+    <script>
+      const data = JSON.parse(document.getElementById('data').textContent)
+      const $ = (id) => document.getElementById(id)
+      const labels = { line: '线条', glaze: '轻染', texture: '纹理', empty: '空白', fill: '铺色' }
+      const tips = {
+        round: '圆头',
+        sampled: '采样笔尖',
+        fallback: '替代笔尖',
+        sampledBrush: '采样笔尖',
+        computedBrush: '参数笔尖',
+      }
+      const tabs = [['外部笔刷', 'shelf']]
+      if (data.Native) tabs.push(['Photoshop 实画', 'ps'])
+      if (data.Touch) {
+        tabs.push(['指尖补画', 'touch'])
+        $('before').src = 'Before.png'
+        $('after').src = 'After.png'
+      } else $('touch').remove()
+      function put(parent, tag, value, cls) {
+        const e = document.createElement(tag)
+        if (cls) e.className = cls
+        if (value != null) e.textContent = value
+        parent.append(e)
+        return e
+      }
+      function switches(id, choices, value, set) {
+        const box = $(id)
+        box.replaceChildren()
+        for (const [text, key] of choices) {
+          const button = put(box, 'button', text)
+          button.setAttribute('aria-pressed', String(key === value))
+          button.onclick = () => set(key)
+        }
+      }
+      let tab = 'shelf',
+        mode = 'Studio'
+      function change(k) {
+        tab = k
+        mode = k === 'shelf' ? 'Studio' : 'Settings'
+        $('search').value = ''
+        render()
+      }
+      function render() {
+        switches('tabs', tabs, tab, change)
+        const ps = tab === 'ps',
+          touch = tab === 'touch'
+        $('samples').hidden = touch
+        if (data.Touch) $('touch').hidden = !touch
+        $('heading').textContent = touch
+          ? '水面的第二道光'
+          : ps
+            ? '同一条路径，换一支笔'
+            : data.Studio[0].group + '　试笔纸'
+        $('description').textContent = touch
+          ? '左侧为补画，右侧为原稿。拖动分隔线，观察中指指甲旁的冷色反光。'
+          : ps
+            ? '由 Photoshop 在独立画布上实画。常规笔可以对照参数覆盖前后，采样笔单独展示。'
+            : '左栏为' +
+              (data.Author ? '作者随包样张' : '默认笔迹') +
+              '，右栏为 Studio 近似笔迹。切换右栏可检查收尖和笔尖纹理。'
+        if (touch) {
+          $('stat').textContent = '框内 ' + data.Touch.inside + ' px　框外 ' + data.Touch.outside + ' px'
+          return
+        }
+        const options = ps
+          ? [['常规画笔', 'Settings'], ...(data.Sampled ? [['采样笔尖', 'Sampled']] : [])]
+          : [
+              ['28 px · 压感', 'Studio'],
+              ['12 px · 低流量', 'Fine'],
+              ['36 px · 恒压', 'Flat'],
+            ]
+        switches('modes', options, mode, (k) => {
+          mode = k
+          render()
+        })
+        const single = mode === 'Sampled'
+        const left = ps ? 'Native' : data.Author ? 'Author' : 'Studio'
+        $('left').textContent = single
+          ? '采样来源'
+          : ps
+            ? '原预设 · 统一为 28 px'
+            : data.Author
+              ? '作者样张 · 静态'
+              : 'Studio · 默认'
+        $('right').textContent = ps ? (single ? 'PS 实画' : 'PS 实画 · 覆盖五项参数') : 'Studio · 近似渲染'
+        const out = $('rows')
+        out.replaceChildren()
+        const filter = $('search').value.trim().toLowerCase()
+        let count = 0
+        function stamp(parent, file, i) {
+          const e = put(parent, 'div', null, 'stamp')
+          e.style.backgroundImage = 'url(' + file + '.png)'
+          e.style.backgroundPosition = -40 - (i % 2) * 300 + 'px ' + (-4 - Math.floor(i / 2) * 104) + 'px'
+        }
+        data[mode].forEach((r, i) => {
+          const title = r.name || 'PS 预设 ' + r.index
+          const tip = tips[r.tip || r.effective.tip]
+          const suggestion = r.usage || labels[r.suggestion]
+          const num = String(r.number).padStart(2, '0')
+          if (![num, title, suggestion, tip].join(' ').toLowerCase().includes(filter)) return
+          count++
+          const row = put(out, 'div', null, 'grid entry')
+          const meta = put(row, 'div', null, 'meta')
+          put(meta, 'span', num, 'tag')
+          put(meta, 'b', title)
+          put(meta, 'div', '索引 ' + r.index + '　' + tip + (r.grain ? ' · 纸纹' : ''), 'info')
+          if (single) put(row, 'p', '采样笔尖保留原始纹理，未覆盖硬度。')
+          else stamp(row, left, i)
+          stamp(row, mode, i)
+          const stats = put(row, 'div', null, 'settings')
+          const s = r.effective
+          put(stats, 'b', suggestion + '　' + s.size + ' px')
+          put(stats, 'div', '不透明度 ' + s.opacity + '%　流量 ' + s.flow + '%')
+          put(
+            stats,
+            'div',
+            '角度 ' +
+              s.angle +
+              '°' +
+              (r.tip === 'round' || s.tip === 'computedBrush' ? '　硬度 ' + s.hardness + '%' : '')
+          )
+        })
+        $('count').textContent = '笔刷　' + count + ' / ' + data[mode].length
+        if (!count) put(out, 'p', '没有匹配，试试其他关键词。')
+      }
+      $('search').oninput = render
+      if (data.Touch) {
+        function compare(n) {
+          $('slider').value = n
+          $('after').style.clipPath = 'inset(0 ' + (100 - n) + '% 0 0)'
+          $('divider').style.left = n + '%'
+        }
+        $('slider').oninput = (e) => compare(Number(e.target.value))
+        $('showAfter').onclick = () => compare(100)
+        $('showBefore').onclick = () => compare(0)
+      }
+      render()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        padding: 16px;
+        color: var(--uxp-host-text-color);
+      }
+      p {
+        margin: 12px 0;
+      }
+      #state {
+        font-size: 15px;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <sp-heading>PS Atelier</sp-heading>
+    <p id="state">等待本机连接</p>
+    <p id="detail">仅限本机校准样张</p>
+    <sp-divider></sp-divider>
+    <p>A0-manual.psd · RGB 8 位</p>
+    <sp-checkbox id="live" style="display: none">现场绘制</sp-checkbox>
+    <script src="main.js"></script>
+  </body>
+</html>

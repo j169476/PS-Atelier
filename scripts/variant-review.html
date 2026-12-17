@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Atelier · 角色母版</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #22233e;
+      background: #f5f5f9;
+      font:
+        15px/1.6 'Microsoft YaHei UI',
+        sans-serif;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 24px 30px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header {
+      border-bottom: 1px solid #dedee7;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+    }
+    small,
+    .num {
+      font:
+        600 11px/1.6 Consolas,
+        monospace;
+      color: #65618c;
+      letter-spacing: 0.13em;
+    }
+    h1 {
+      font:
+        600 30px/1.2 'Songti SC',
+        SimSun,
+        serif;
+      margin: 12px 0 19px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 322px;
+      gap: 30px;
+    }
+    figure {
+      margin: 0;
+      position: relative;
+      align-self: start;
+      border-radius: 18px;
+      background: #d8dfef;
+      overflow: hidden;
+      box-shadow: 0 12px 28px #37385515;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      cursor: zoom-in;
+    }
+    button,
+    a {
+      cursor: pointer;
+      background: #fff;
+      border: none;
+      padding: 10px;
+      color: #464363;
+      font: inherit;
+      border-radius: 10px;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover {
+      box-shadow: inset 0 0 0 2px #8e87b6;
+    }
+    [aria-pressed='true'],
+    a {
+      background: #373455;
+      color: #fff;
+    }
+    section {
+      padding: 15px 0;
+      border-top: 1px solid #dfdfea;
+    }
+    h2 {
+      font-size: 13px;
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+    .row > * {
+      flex: 1;
+      text-align: center;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    #tiles button {
+      padding: 3px;
+      display: block;
+    }
+    img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+    }
+    #tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #tools button {
+      font-size: 13px;
+      padding: 6px 10px;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #686582;
+    }
+    input {
+      width: 100%;
+      accent-color: #5a568b;
+    }
+    footer {
+      font-size: 12px;
+      color: #62607d;
+      margin: 12px 0;
+    }
+    #tag {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: #151632af;
+      color: white;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 9px;
+      pointer-events: none;
+    }
+    #save {
+      display: block;
+      text-align: center;
+    }
+    @media (max-width: 860px) {
+      main {
+        padding: 12px;
+      }
+      header {
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      article {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+      figure {
+        width: min(100%, 65vh);
+        margin: auto;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      #tiles {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 3px;
+      }
+      small {
+        letter-spacing: 0.04em;
+      }
+      section {
+        padding: 10px 0;
+      }
+    }
+  </style>
+  <main>
+    <header><small>PS ATELIER　/　STUDY 03</small><small id="spec"></small></header>
+    <article>
+      <figure>
+        <canvas id="stage" aria-label="角色预览"></canvas>
+        <div id="tag"></div>
+      </figure>
+      <aside>
+        <small id="number"></small>
+        <h1></h1>
+        <section>
+          <h2>表情</h2>
+          <div class="row" id="face"></div>
+        </section>
+        <section>
+          <h2>光照</h2>
+          <div class="row" id="light"></div>
+        </section>
+        <section>
+          <h2>检查画面</h2>
+          <div id="tools">
+            <button id="zoom">眼部特写</button><button id="rig">结构标记</button
+            ><button id="split">左右对照</button>
+          </div>
+          <div id="slide" hidden>
+            <label for="cut"><span id="left"></span><span id="right"></span></label
+            ><input type="range" id="cut" min="0" max="100" value="50" aria-label="分隔线" />
+          </div>
+          <footer id="hint">方向键切换表情和光照，点击画面查看细节。</footer>
+        </section>
+        <section>
+          <h2>六张原稿</h2>
+          <div id="tiles"></div>
+        </section>
+        <a id="save">保存当前 PNG ↓</a>
+        <footer id="note" aria-live="polite"></footer>
+      </aside>
+    </article>
+  </main>
+  <script>
+    const data = __DATA__
+    const $ = (id) => document.getElementById(id),
+      canvas = $('stage'),
+      ctx = canvas.getContext('2d'),
+      { width: w, height: h, variants: v, views } = data
+    const short = (t) => t.replace(/^\d+\s*·\s*/, '')
+    const desc = (i) => short(v.expressions[i % 3]) + ' · ' + short(v.lights[Math.floor(i / 3)])
+    $('spec').textContent = w + ' × ' + h + ' · sRGB'
+    document.querySelector('h1').textContent = data.title
+    document.title = data.title + ' · PS Atelier'
+    const makeButton = (parent, name, fn) => {
+      let b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = name
+      b.onclick = fn
+      $(parent).append(b)
+      return b
+    }
+    let idx = 0,
+      base = 3,
+      zoom = false,
+      rig = false,
+      split = false,
+      ready = false
+    const faces = v.expressions.map((s, i) =>
+      makeButton('face', short(s), () => select(i + 3 * Math.floor(idx / 3)))
+    )
+    const lights = v.lights.map((s, i) => makeButton('light', short(s), () => select((idx % 3) + 3 * i)))
+    const imgs = data.images.map((src, i) => {
+      const b = makeButton('tiles', '', () => select(i))
+      let im = new Image()
+      im.alt = b.title = desc(i)
+      im.src = src
+      b.append(im)
+      return im
+    })
+    function select(i) {
+      if (idx !== i) {
+        if (!split) base = idx
+        idx = i
+        if (idx === base) base = (idx + 3) % 6
+      }
+      draw()
+    }
+    function state(b, value) {
+      b.setAttribute('aria-pressed', String(value))
+    }
+    function draw() {
+      if (!ready) return
+      faces.forEach((b, i) => state(b, idx % 3 === i))
+      lights.forEach((b, i) => state(b, Math.floor(idx / 3) === i))
+      imgs.forEach((im, i) => state(im.parentElement, i === idx))
+      state($('zoom'), zoom)
+      state($('rig'), rig)
+      state($('split'), split)
+      $('tag').textContent = split ? desc(base) + '　|　' + desc(idx) : desc(idx)
+      $('number').textContent = '0' + (idx + 1) + '　/　06'
+      $('slide').hidden = !split
+      $('left').textContent = desc(base)
+      $('right').textContent = desc(idx)
+      $('hint').textContent = rig
+        ? '金色为表情区，青色为冻结区，粉色为饰品区。'
+        : split
+          ? '拖动滑块比较。左侧保留对照稿，右侧随选择切换。'
+          : '方向键切换表情和光照，点击画面查看细节。'
+      $('note').textContent = '全图复算最大通道差 ' + views[idx].peakError + '　·　不导出检查标记'
+      $('save').href = data.images[idx]
+      $('save').download = 'view-' + (idx + 1) + '.png'
+      let x = 0,
+        y = 0,
+        W = w,
+        H = h
+      if (zoom) {
+        let regs = v.regions.slice(0, 2),
+          cx = (Math.min(...regs.map((b) => b.left)) + Math.max(...regs.map((b) => b.right))) / 2,
+          cy = (Math.min(...regs.map((b) => b.top)) + Math.max(...regs.map((b) => b.bottom))) / 2
+        W = Math.round(w * 0.52)
+        H = Math.round(h * 0.52)
+        x = Math.min(w - W, Math.max(0, Math.round(cx - W / 2)))
+        y = Math.min(h - H, Math.max(0, Math.round(cy - H / 2)))
+      }
+      canvas.style.aspectRatio = W + '/' + H
+      const scale = Math.min(
+        1,
+        Math.max(1, Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1))) / W
+      )
+      canvas.width = Math.round(W * scale)
+      canvas.height = Math.round(H * scale)
+      ctx.scale(canvas.width / W, canvas.height / H)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(imgs[idx], -x, -y)
+      if (split) {
+        let q = Math.round((W * Number($('cut').value)) / 100)
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0, 0, q, H)
+        ctx.clip()
+        ctx.drawImage(imgs[base], -x, -y)
+        ctx.restore()
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(q - 2, 0, 4, H)
+      }
+      if (!rig) return
+      ctx.translate(-x, -y)
+      const unit = W / 700
+      function rect(b, c) {
+        ctx.fillStyle = c + '23'
+        ctx.strokeStyle = c
+        ctx.lineWidth = unit * 2
+        ctx.fillRect(b.left, b.top, b.right - b.left, b.bottom - b.top)
+        ctx.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top)
+      }
+      v.frozen.forEach((b) => rect(b, '#45efd5'))
+      v.regions.forEach((b) => rect(b, '#ffc042'))
+      rect(v.accessory.bounds, '#fa549b')
+      for (const a of v.anchors) {
+        ctx.fillStyle = 'white'
+        ctx.strokeStyle = '#3f335a'
+        ctx.lineWidth = 2 * unit
+        ctx.beginPath()
+        ctx.arc(a.x, a.y, 4 * unit, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        ctx.font = 'bold ' + 13 * unit + 'px sans-serif'
+        ctx.strokeText(a.name, a.x + 7 * unit, a.y - 7 * unit)
+        ctx.fillText(a.name, a.x + 7 * unit, a.y - 7 * unit)
+      }
+    }
+    new ResizeObserver(draw).observe(canvas.parentElement)
+    $('zoom').onclick = canvas.onclick = () => {
+      zoom = !zoom
+      draw()
+    }
+    $('split').onclick = () => {
+      split = !split
+      draw()
+    }
+    $('rig').onclick = () => {
+      rig = !rig
+      draw()
+    }
+    $('cut').oninput = draw
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+      e.preventDefault()
+      select(
+        ['ArrowLeft', 'ArrowRight'].includes(e.key)
+          ? 3 * Math.floor(idx / 3) + (((idx % 3) + (e.key === 'ArrowRight' ? 1 : 2)) % 3)
+          : (idx + 3) % 6
+      )
+    })
+    Promise.all(imgs.map((im) => im.decode()))
+      .then(() => {
+        ready = true
+        draw()
+      })
+      .catch(() => {
+        $('tag').textContent = '原图解码失败，请重新核验文件'
+      })
+  </script>
+</html>
