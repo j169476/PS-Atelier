@@ -31,11 +31,13 @@ npm.cmd run check:folio
 
 ```powershell
 $file = (Resolve-Path -LiteralPath '.\input.png').Path
-$hash = (node scripts/folio.mjs hash "$file" | ConvertFrom-Json).sha
-$project = node scripts/folio.mjs open "$file" $hash | ConvertFrom-Json
+$project = node scripts/folio.mjs enroll "$file" | ConvertFrom-Json
 $project.projectId
+$project.source
 node scripts/folio.mjs status $project.projectId
 ```
+
+`enroll` 仅供本机操作者使用。它对选定的 PNG 或 PSD 计算 SHA-256，登记时复核并在 `source` 返回摘要。每次运行都会新建工程。若需匹配事先确认的摘要或使用分区方案，仍用 `node scripts/folio.mjs open FILE SHA256 [ATLAS]`。连接 MCP 只需工程 ID，文件路径留在本机。
 
 ### 连接 MCP 客户端
 
@@ -116,17 +118,18 @@ node scripts/split-review.mjs $job.projectId "$dir/review.html"
 
 ```powershell
 $export = node scripts/folio.mjs output $job.projectId 'EXPORT_UUID' | ConvertFrom-Json
-$export.path
+$export.paths.psd
+$export.paths.png
 ```
 
-目录中有 `master.psd` 和 `print.png`。栅格交付 PSD 默认选择顶层的 `Hand paint · 手修`。保留母版，另存手修工作件。可直接在该层试笔，无需合并图层组。
+`output` 复核 `master.psd` 和 `print.png` 的摘要后返回两个绝对路径。`$export.path` 仍为导出目录。栅格交付 PSD 默认选择顶层的 `Hand paint · 手修`。保留母版，另存手修工作件。可直接在该层试笔，无需合并图层组。
 
 ### 3. 需要 Photoshop 时
 
 离线导出会回读 PSD 数据。若要让 Photoshop 实际打开副本，先按[原生环境](BRUSHES.md#photoshop-原生环境)准备开发服务，再运行下列命令。
 
 ```powershell
-node scripts/check-delivery.mjs "$($export.path)/master.psd" "$($export.path)/print.png"
+node scripts/check-delivery.mjs $export.paths.psd $export.paths.png
 ```
 
 此命令针对本项目的栅格交付文件，检查图层、活动层、合成及宿主恢复。尺寸满足条件时，还会在一次性副本上试笔。不要对普通外来 PSD 假设存在同样的交付层。

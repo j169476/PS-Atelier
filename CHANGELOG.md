@@ -2,6 +2,14 @@
 
 **简体中文** · [English](CHANGELOG.en.md)
 
+## 0.31.2 · 简化本地登记与交付 · 2026-12-26
+
+- 本地登记。选定 PNG 或 PSD 后，运行 `node scripts/folio.mjs enroll FILE` 即可计算 SHA-256 并登记独立工程。回执包含工程 ID 和复核过的源文件摘要。已有摘要或分区方案时仍用 `open FILE SHA256 [ATLAS]`。
+- 交付路径。`output ID EXPORT_ID` 复核母版和预览的摘要后，在 `paths.psd` 和 `paths.png` 返回绝对路径。原有目录字段 `path` 和相对路径字段 `files` 保留。
+- 兼容性。路径仅由本机操作者使用。Atelier 后端继续用登记过的 ID 绑定工程。本次回归覆盖中文和空格路径、过期摘要及导出文件被改写的情况。
+
+详见[接入与验证](docs/WORKFLOW.md)。
+
 ## 0.31.1 · 首个公开源码版本 · 2026-12-18
 
 PS Atelier 提供本机 MCP 服务、Photoshop UXP 连接和可交接的分层 PSD 工作流。

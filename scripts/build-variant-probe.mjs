@@ -36,7 +36,7 @@ export async function buildVariantProbe({ master, hand, audit, replacement }) {
     manifestVersion: 5,
     id: 'local.psatelier.q' + id.slice(4, 17).replaceAll('-', ''),
     name: 'PS Atelier · Variant QA',
-    version: '0.31.1',
+    version: '0.31.2',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Variant QA' } }],

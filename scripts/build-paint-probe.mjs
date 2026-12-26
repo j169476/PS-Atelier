@@ -80,7 +80,7 @@ if (spec.panel) {
     manifestVersion: 5,
     id: 'local.psatelier.verify' + randomUUID().slice(0, 8),
     name: 'PS Atelier History QA',
-    version: '0.31.1',
+    version: '0.31.2',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [{ type: 'panel', id: 'verify', label: { default: 'Atelier History QA' } }],

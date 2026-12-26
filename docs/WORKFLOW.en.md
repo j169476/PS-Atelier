@@ -31,11 +31,13 @@ Choose a local 8-bit PNG that you have permission to use. Keep the original. Reg
 
 ```powershell
 $file = (Resolve-Path -LiteralPath '.\input.png').Path
-$hash = (node scripts/folio.mjs hash "$file" | ConvertFrom-Json).sha
-$project = node scripts/folio.mjs open "$file" $hash | ConvertFrom-Json
+$project = node scripts/folio.mjs enroll "$file" | ConvertFrom-Json
 $project.projectId
+$project.source
 node scripts/folio.mjs status $project.projectId
 ```
+
+The local operator command `enroll` computes the SHA-256 of the selected PNG or PSD, verifies it during registration and returns the digest in `source`. Each run creates a new project. To require a previously confirmed digest or supply a partition map, use `node scripts/folio.mjs open FILE SHA256 [ATLAS]`. Connect MCP with the project ID and keep file paths local.
 
 ### Connect an MCP client
 
@@ -116,17 +118,18 @@ Locate the export locally. Replace the placeholder with the actual export ID.
 
 ```powershell
 $export = node scripts/folio.mjs output $job.projectId 'EXPORT_UUID' | ConvertFrom-Json
-$export.path
+$export.paths.psd
+$export.paths.png
 ```
 
-The directory contains `master.psd` and `print.png`. The raster PSD opens with the top layer, `Hand paint · 手修`, selected. Preserve the master and save a working copy for manual edits. You can paint on that layer directly without merging groups.
+`output` checks the digests of `master.psd` and `print.png` before returning both absolute paths. `$export.path` still gives the export directory. The raster PSD opens with the top layer, `Hand paint · 手修`, selected. Preserve the master and save a working copy for manual edits. You can paint on that layer directly without merging groups.
 
 ### 3. Check a copy in Photoshop
 
 Offline export reads back the PSD data. To open a copy in Photoshop, follow the [native setup instructions](BRUSHES.en.md#native-photoshop-setup) and run the following command.
 
 ```powershell
-node scripts/check-delivery.mjs "$($export.path)/master.psd" "$($export.path)/print.png"
+node scripts/check-delivery.mjs $export.paths.psd $export.paths.png
 ```
 
 This command checks the layers, active layer, composite and host restoration for raster files exported by this project. If the canvas is large enough, it also makes a test stroke on a disposable copy. Other PSDs may have a different layer structure.

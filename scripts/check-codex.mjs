@@ -166,7 +166,7 @@ const results = [],
   trace = []
 try {
   await rpc('initialize', {
-    clientInfo: { name: 'atelier_check', version: '0.31.1' },
+    clientInfo: { name: 'atelier_check', version: '0.31.2' },
     capabilities: { experimentalApi: true },
   })
   send({ method: 'initialized' })

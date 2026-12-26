@@ -18,7 +18,7 @@ node scripts/folio.mjs output ID EXPORT_ID
 node scripts/folio.mjs fork ID STEP STEP_REVISION
 ```
 
-Open returns projectId. Stage a saved manual copy against its actual base, then plan hand with the returned token. Output resolves verified local files. Fork creates an independent project.
+For a locally selected PNG or PSD, `node scripts/folio.mjs enroll FILE` combines hash and open. Keep `open` for a known SHA-256 or an atlas. Both return `projectId` and the source digest. Stage a saved manual copy against its actual base, then plan hand with the returned token. Output returns the verified local files in `paths.psd` and `paths.png`. Fork creates an independent project.
 
 ## Discover and bind
 

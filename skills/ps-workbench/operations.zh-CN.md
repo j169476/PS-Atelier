@@ -18,7 +18,7 @@ node scripts/folio.mjs output ID EXPORT_ID
 node scripts/folio.mjs fork ID STEP STEP_REVISION
 ```
 
-`open` 返回 `projectId`。用 `stage` 把已保存的手修副本关联到实际基准修订，再用返回的令牌规划 `hand`。`output` 定位已验证的本地文件。`fork` 创建独立工程。
+在本机选定 PNG 或 PSD 后，可用 `node scripts/folio.mjs enroll FILE` 一次完成摘要计算和登记。已有摘要或分区方案时仍用 `open`。两种方式都返回 `projectId` 和源文件摘要。用 `stage` 把已保存的手修副本关联到实际基准修订，再用返回的令牌规划 `hand`。`output` 在 `paths.psd` 和 `paths.png` 中返回已验证的本地路径。`fork` 创建独立工程。
 
 ## 查询与绑定
 

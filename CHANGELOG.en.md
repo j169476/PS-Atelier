@@ -2,6 +2,14 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 0.31.2 · Local registration and delivery · 2026-12-26
+
+- **Local registration.** Run `node scripts/folio.mjs enroll FILE` to compute the SHA-256 of a selected PNG or PSD and register a separate project. The result includes the project ID and verified source digest. Use `open FILE SHA256 [ATLAS]` for a previously confirmed digest or a partition map.
+- **Delivery paths.** After checking the master and preview digests, `output ID EXPORT_ID` returns absolute paths in `paths.psd` and `paths.png`. The directory field `path` and relative paths in `files` remain available.
+- **Compatibility.** Paths stay with the local operator. The Atelier backend still binds to a registered project ID. Regression tests cover filenames with Chinese characters and spaces, stale digests and modified exports.
+
+See the [workflow guide](docs/WORKFLOW.en.md).
+
 ## 0.31.1 · First public source release · 2026-12-18
 
 PS Atelier provides a local MCP server, a Photoshop UXP connection and tools for producing layered PSD files that artists can keep editing.
