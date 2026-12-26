@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { layout } from '../core/batch.mjs'
 import { pathGeometry } from '../core/drawing/path.mjs'
 import { projectStore } from '../adapters/store.mjs'
@@ -22,13 +23,14 @@ const source = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8'
 const manifest = {
   manifestVersion: 5,
   id: 'local.psatelier.qa' + id.slice(4, 12),
-  version: '0.31.2',
+  version: '0.32.0',
   name: brush ? 'Atelier brush QA' : 'Atelier path QA',
   main: 'index.html',
   host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
   entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Atelier path QA' } }],
 }
 const code = [
+  hostSource,
   "require('uxp').entrypoints.setup({plugin:{create(){},destroy(){}},panels:{qa:{show(){},hide(){}}}});",
   'const spec=' + JSON.stringify(spec) + ';',
   'const geometry=(' + pathGeometry.toString() + ')();',

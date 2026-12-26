@@ -1,6 +1,7 @@
 // Only the paired paint build includes this module. A new job exclusively
 // reserves its file before the first mutation. An empty file proves nothing.
 function jobStorage(config, folder, secret) {
+  const { version } = require('uxp').host
   const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0))
   const digest = (bytes) => hex(nacl.hash(bytes))
   const key = nacl.hash(ascii('PS Atelier receipt v1/' + config.id + '/' + hex(secret))).slice(0, 32)
@@ -33,7 +34,7 @@ function jobStorage(config, folder, secret) {
         saved.requestId === args.requestId &&
         saved.ticket === args.ticket &&
         saved.workKey === args.workKey &&
-        saved.host === '25.9.0'
+        saved.host === version
     )
     return saved
   }
@@ -56,7 +57,7 @@ function jobStorage(config, folder, secret) {
             requestId: args.requestId,
             workKey: args.workKey,
             ticket: args.ticket,
-            host: '25.9.0',
+            host: version,
           }
           const nonce = nacl.randomBytes(24)
           const raw = hex(nonce) + hex(nacl.secretbox(ascii(JSON.stringify(record)), nonce, key))

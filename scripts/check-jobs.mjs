@@ -11,7 +11,7 @@ import { PNG } from 'pngjs'
 import { createReader } from '../core/reader.mjs'
 import { encode } from '../apps/mcp/server.mjs'
 import { createBridge } from '../adapters/bridge.mjs'
-import { credentials, runtime, pluginData } from '../adapters/identity.mjs'
+import { credentials, runtime, pluginData, panelPin } from '../adapters/identity.mjs'
 import { readSmall } from '../adapters/store.mjs'
 import { calibrationBatch } from './check-paint.mjs'
 
@@ -55,7 +55,10 @@ async function prepare(call, home) {
   return { apply, workKey, requestId, pixels, source, target, base }
 }
 async function whenStarted(requestId) {
-  const file = join(await pluginData(), 'receipt-' + pair + '-' + requestId + '.bin')
+  const file = join(
+    await pluginData((await panelPin(join(runtime, pair))).host),
+    'receipt-' + pair + '-' + requestId + '.bin'
+  )
   const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {

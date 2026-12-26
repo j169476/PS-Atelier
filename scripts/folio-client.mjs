@@ -6,6 +6,9 @@ export async function connectFolio(projectId, { slot, native = false } = {}) {
   const client = new Client({ name: 'atelier-folio-check', version: '1.0.0' })
   const transport = new StdioClientTransport({
     command: process.execPath,
+    ...(native && process.env.PS_ATELIER_UXP_CLI
+      ? { env: { PS_ATELIER_UXP_CLI: process.env.PS_ATELIER_UXP_CLI } }
+      : {}),
     args: [
       'apps/mcp/main.mjs',
       '--backend',

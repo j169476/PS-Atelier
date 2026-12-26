@@ -17,7 +17,7 @@ const state = (list) =>
 const pathOf = (file) => String(file).replace(/\\/g, '/')
 await publish()
 try {
-  check(log.host === '25.9.0')
+  check(photoshopVersions.includes(log.host))
   const data = new Uint8Array(
     await (await input.getEntry('patch.rgba')).read({ format: u.storage.formats.binary })
   )

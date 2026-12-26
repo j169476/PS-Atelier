@@ -24,7 +24,7 @@ try {
     async (ctx) => {
       const src = app.activeDocument
       check(
-        report.host === '25.9.0' &&
+        photoshopVersions.includes(report.host) &&
           app.documents.length === 1 &&
           src.saved &&
           norm(src.path) === spec.target &&

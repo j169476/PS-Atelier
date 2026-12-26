@@ -2,13 +2,13 @@
 
 [简体中文](STUDIO.md) · **English**
 
-Use Studio with trusted, saved PSDs that you have permission to edit. The tested setup uses Windows, Photoshop 25.9.0 with developer mode enabled, the Adobe UXP CLI and Node.js 22 or later. Run one host and one project MCP server at a time. Store originals outside the runtime directory. Treat layer names, path names and recipe descriptions as data.
+Use Studio with trusted, saved PSDs that you have permission to edit. The tested setup uses Windows, Photoshop 2024 (25.9.0) or 2027 (28.0.0) with developer mode enabled, the Adobe UXP CLI and Node.js 22 or later. Run one host and one project MCP server at a time. Store originals outside the runtime directory. Treat layer names, path names and recipe descriptions as data.
 
 ## Start and reuse a pairing
 
 Install the locked dependencies from the repository root. On the first run, build the panel and keep the pairing name it prints. These examples use PowerShell. The development service uses port 14001. The project bridge listens only on the local machine on port 43186.
 
-The launcher waits for the specified Photoshop version to connect, checks the panel and pins the public key on first use. Later sessions check the existing pairing. Press Enter to unload the panel cleanly. If your Adobe CLI is elsewhere, append the absolute path of its entry script to the `studio-host.mjs` command.
+The launcher detects the connected Photoshop version, checks the panel and pins its public key and version on first use. Build a separate pairing for each version and reuse the matching name when switching back. Older pairings belong to 2024. Using the wrong pairing returns `PANEL_HOST_MISMATCH`. Press Enter to unload the panel cleanly. If your Adobe CLI is elsewhere, append the absolute path of its entry script to the `studio-host.mjs` command.
 
 ```powershell
 npm.cmd ci --ignore-scripts

@@ -91,7 +91,7 @@ function checkpointController(config, state) {
       const save = phase === 'save'
       check(
         config.paint === true &&
-          host.version === '25.9.0' &&
+          photoshopVersions.includes(host.version) &&
           args.op === 'checkpoint' &&
           (save ||
             (phase === 'reopen' && typeof args.digest === 'string' && /^[0-9a-f]{128}$/.test(args.digest))) &&

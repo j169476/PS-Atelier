@@ -127,17 +127,19 @@ test('trial checks all nineteen sections and rejects a false taper or an isolate
   assert.ok(!validTrial(stroke, trial.slice(1)))
   assert.throws(() => widths(Array(4).fill([20, 20]), assert.fail))
 })
-// Replace only the two static A0 digests for this simulated host. The
+// Replace the two digests for each simulated host. The
 // production snapshot, preset selection and restoration code runs unchanged.
-function simulated() {
+function simulated(version = '25.9.0', uiLocale = 'zh_CN', profile = version) {
   const hash = (bytes) => createHash('sha512').update(bytes).digest()
   const hex = (b) => Buffer.from(b).toString('hex')
   const names = ['硬边圆', '硬边圆压力大小']
-  const options = (i) => ({ tip: i, d: 32 })
-  const digests = [0, 1].map((i) => hex(hash(JSON.stringify(options(i)))))
+  const options = (i, host = profile) => ({ tip: i, d: 32, host })
+  const digests = ['25.9.0', '28.0.0'].flatMap((v) =>
+    [0, 1].map((i) => hex(hash(JSON.stringify(options(i, v)))))
+  )
   let k = 0
   const src = code.replace(/[a-f0-9]{128}/g, () => digests[k++])
-  assert.equal(k, 2)
+  assert.equal(k, 4)
   const state = { current: 1, names: [...names, 'Local private preset'], tool: 'paintbrushTool', events: [] }
   const app = {
     foregroundColor: { rgb: { hexValue: '282828' } },
@@ -160,13 +162,33 @@ function simulated() {
     },
   }
   const api = runInNewContext(src + '\nbrushController()', {
-    require: () => ({ app, action, constants: { ToolType: { BRUSH: 'brush' } } }),
+    require: (id) =>
+      id === 'uxp'
+        ? { host: { version, uiLocale } }
+        : { app, action, constants: { ToolType: { BRUSH: 'brush' } } },
     hex,
     nacl: { hash },
     validTrial,
   })
   return { api, state, app }
 }
+test('2027 round brushes restore exactly and refuse the 2024 profile, other locales and unknown hosts', async () => {
+  const { api, state } = simulated('28.0.0')
+  const initial = await api.assets()
+  assert.ok(initial.canRestore)
+  await api.stroke({ ...stroke, assetRevision: initial.revision }, () => ({ strokePath() {} }))
+  assert.equal(state.current, 1)
+  assert.equal((await api.assets()).revision, initial.revision)
+  for (const sim of [
+    simulated('28.0.0', 'zh_CN', '25.9.0'),
+    simulated('25.9.0', 'zh_CN', '28.0.0'),
+    simulated('28.0.0', 'en_US'),
+    simulated('27.0.0'),
+  ]) {
+    assert.equal((await sim.api.assets()).canRestore, false)
+    assert.deepEqual(sim.state.events, [])
+  }
+})
 test('preset inventory filters unrelated names, detects duplicate and missing resources without a write', async () => {
   const { api, state } = simulated()
   const a = await api.assets()

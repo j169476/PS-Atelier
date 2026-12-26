@@ -1,3 +1,4 @@
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { softenCommand } from '../core/drawing/soften.mjs'
 import { rangeFixtures } from '../core/drawing/range-fixtures.mjs'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ export async function qaBundle(test, spec, files = {}) {
     dir = join(runtime, id)
   const src = async (f) => readFile(new URL('../' + f, import.meta.url), 'utf8')
   const code = [
+    hostSource,
     "require('uxp').entrypoints.setup({plugin:{create(){},destroy(){}},panels:{qa:{show(){},hide(){}}}})",
     ';(async()=>{const spec=' + JSON.stringify(spec),
     ...(test === 'bench' ? ['const fx=(' + rangeFixtures.toString() + ')()'] : []),
@@ -36,7 +38,7 @@ export async function qaBundle(test, spec, files = {}) {
     manifestVersion: 5,
     id: 'local.psatelier.q' + id.slice(4, 17).replaceAll('-', ''),
     name: 'PS Atelier ' + test,
-    version: '0.31.2',
+    version: '0.32.0',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Atelier QA' } }],

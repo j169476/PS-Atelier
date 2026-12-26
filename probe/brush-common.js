@@ -75,7 +75,7 @@ async function catalogue() {
   }
   walk(tree)
   check(items.length <= 20000)
-  const digest = JSON.stringify([items, list]).replace(
+  const digest = JSON.stringify([u.host.version, items, list]).replace(
     /[^\x20-\x7e]/g,
     (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
   )

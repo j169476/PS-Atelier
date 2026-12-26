@@ -2,9 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 
 const src = async (name) => readFile('probe/' + name + '.js', 'utf8')
-const probe = (await Promise.all(['common', 'pixels', 'brushes', 'a0'].map(src))).join('\n')
+const probe = hostSource + (await Promise.all(['common', 'pixels', 'brushes', 'a0'].map(src))).join('\n')
 for (const [name, count, version] of [
   ['open documents', 1, '25.9.0'],
   ['uncalibrated host', 0, '26.0.0'],

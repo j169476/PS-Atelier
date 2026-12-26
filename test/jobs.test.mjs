@@ -6,7 +6,9 @@ import { readFile } from 'node:fs/promises'
 import nacl from 'tweetnacl'
 
 const code = await readFile('apps/uxp/jobs.js', 'utf8')
+const host = { version: '25.9.0' }
 const make = runInNewContext(code + '\njobStorage', {
+  require: () => ({ host }),
   nacl,
   Uint8Array,
   hex: (bytes) => Buffer.from(bytes).toString('hex'),
@@ -45,6 +47,21 @@ function fixture() {
   const args = { ticket: 'c'.repeat(64), workKey: randomUUID(), requestId: randomUUID() }
   return { open, files, args }
 }
+test('panel job receipts cannot cross Photoshop versions', async () => {
+  const { open, args } = fixture()
+  const record = await open().reserve(args)
+  await record.finish({ proof: { outcome: 'committed' } })
+  host.version = '28.0.0'
+  try {
+    await assert.rejects(open().load(args), /UNKNOWN/)
+    const second = fixture()
+    const next = await second.open().reserve(second.args)
+    await next.finish({ proof: { outcome: 'committed' } })
+    assert.equal((await second.open().load(second.args)).host, '28.0.0')
+  } finally {
+    host.version = '25.9.0'
+  }
+})
 test('only a complete, authenticated panel receipt for the intended request can be recovered', async () => {
   const { open, files, args } = fixture()
   const store = open()

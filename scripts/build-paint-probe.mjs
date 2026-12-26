@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { initializeCanvas, readPsd } from 'ag-psd'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { layout } from '../core/batch.mjs'
 import { credentials, pluginData, runtime } from '../adapters/identity.mjs'
 import { readSmall } from '../adapters/store.mjs'
@@ -12,7 +13,7 @@ const [id, run, documentID, historyID, mode] = process.argv.slice(2)
 assert.ok(mode === undefined || mode === '--panel')
 assert.match(run, /^codex-[A-Za-z0-9_-]{6}$/)
 for (const s of [documentID, historyID]) assert.match(s, /^[1-9][0-9]{0,9}$/)
-const { work, store } = await credentials(id, 'none', true, true)
+const { work, store, hostVersion } = await credentials(id, 'none', true, true)
 assert.ok(!work.frozen)
 const info = JSON.parse(await readSmall(join(runtime, run, 'work.json'), 1024))
 const { workKey, action, layerName } = info
@@ -22,7 +23,7 @@ const checks = JSON.parse(await readSmall(join(runtime, run, 'checks.json'), 655
 const evidence = checks.results.find((r) => r.action === action && r.originalUnchanged)
 assert.ok(evidence && evidence.targetPixels === 6660)
 const name = 'atelier-' + workKey + '.psd'
-const target = join(await pluginData(), name)
+const target = join(await pluginData(hostVersion), name)
 initializeCanvas(
   () => {
     throw Error('Unexpected canvas')
@@ -67,6 +68,7 @@ const js = [
   await src('node_modules/tweetnacl/nacl-fast.js'),
   '})({},{exports:nacl});',
   layout.toString(),
+  hostSource,
   'function forHost(require){',
   await src('apps/uxp/photoshop.js'),
   await src('apps/uxp/paint.js'),
@@ -80,7 +82,7 @@ if (spec.panel) {
     manifestVersion: 5,
     id: 'local.psatelier.verify' + randomUUID().slice(0, 8),
     name: 'PS Atelier History QA',
-    version: '0.31.2',
+    version: '0.32.0',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [{ type: 'panel', id: 'verify', label: { default: 'Atelier History QA' } }],

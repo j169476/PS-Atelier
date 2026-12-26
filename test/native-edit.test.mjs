@@ -128,6 +128,8 @@ test('require undo, redo, reopen, original documents and original tool before pu
   const plan = planNative(psd(), [p])
   const bytes = psd([base, layer])
   const proof = verifyNative(plan, bytes, host)
+  assert.equal(verifyNative(plan, bytes, { ...host, host: '28.0.0' }).host, '28.0.0')
+  assert.throws(() => verifyNative(plan, bytes, { ...host, host: '27.0.0' }), /HOST_UNVERIFIED/)
   assert.equal(proof.before, 1)
   assert.equal(proof.after, 2)
   assert.notEqual(proof.outputSha, proof.sourceSha)

@@ -13,12 +13,12 @@ import { mockReader } from '../adapters/mock.mjs'
 
 async function until(check, ms = 2000) {
   const limit = Date.now() + ms
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() > limit) throw Error('Condition timed out')
     await pause(10)
   }
 }
-async function setup(t, timing = {}, work) {
+async function setup(t, timing = {}, work, hostVersion) {
   const panel = nacl.box.keyPair()
   const server = nacl.box.keyPair()
   const options = {
@@ -28,6 +28,7 @@ async function setup(t, timing = {}, work) {
     port: 0,
     secret: server.secretKey,
     peer: panel.publicKey,
+    hostVersion,
     store: { projectId: 'sample', readBaseline: async () => {} },
   }
   const host = await createBridge(options, { heartbeat: 50, silence: 450, handshake: 500, ...timing })
@@ -41,6 +42,7 @@ async function setup(t, timing = {}, work) {
     silent = false,
     reply = true,
     echo = true,
+    resultVersion = hello.host ?? '25.9.0',
   } = {}) {
     const wire = makeWire(nacl, key, server.publicKey, 'panel')
     const socket = new WebSocket(url, { family: 4 })
@@ -61,7 +63,7 @@ async function setup(t, timing = {}, work) {
       if (m.type === 'read') {
         messages.push(m)
         if (reply) {
-          const result = { id: m.requestId, host: '25.9.0', docs: [{ ...doc, key: session + ':1' }] }
+          const result = { id: m.requestId, host: resultVersion, docs: [{ ...doc, key: session + ':1' }] }
           send({ type: 'result', session, result })
         }
       }
@@ -72,6 +74,25 @@ async function setup(t, timing = {}, work) {
   }
   return { host, connect, options, call, url }
 }
+test('2027 accepts a matching panel only and rejects a 2024 reply on the same connection', async (t) => {
+  const { host, connect, call } = await setup(t, {}, undefined, '28.0.0')
+  const wrong = await connect()
+  await wrong.closed
+  assert.equal((await host.status()).version, null)
+  const hello = { host: '28.0.0' }
+  const first = await connect({ hello })
+  await until(() => host.stats.connections === 1)
+  assert.equal((await call('ps_capabilities', {})).data.hostVersion, '28.0.0')
+  assert.equal((await host.list()).length, 1)
+  first.socket.close()
+  await first.closed
+  await until(async () => !(await host.status()).available)
+  const other = await connect({ hello, resultVersion: '25.9.0' })
+  await until(() => host.stats.connections === 2)
+  await assert.rejects(host.list(), { code: 'UNVERIFIED' })
+  await other.closed
+  assert.equal((await host.status()).version, null)
+})
 test('authenticated frames reject reflection, tampering, reordering, replay and wrong keys', () => {
   const a = nacl.box.keyPair(),
     b = nacl.box.keyPair()

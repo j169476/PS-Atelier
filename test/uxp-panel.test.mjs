@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 import { readFile } from 'node:fs/promises'
@@ -28,7 +29,7 @@ async function setup(t, mode = 'region', options = {}) {
     stop,
     modal = 0
   const uxp = {
-    host: { version: '25.9.0' },
+    host: { version: options.version ?? '25.9.0' },
     entrypoints: {
       setup({ plugin }) {
         plugin.create()
@@ -74,6 +75,7 @@ async function setup(t, mode = 'region', options = {}) {
   const elements = {}
   const secretHex = Buffer.from(service.publicKey).toString('hex')
   runInNewContext(src, {
+    photoshopVersions,
     require: (n) => ({ uxp, photoshop })[n],
     document: { getElementById: (key) => (elements[key] ??= {}) },
     setTimeout: (fn, ms) => {
@@ -99,7 +101,8 @@ async function setup(t, mode = 'region', options = {}) {
   })
   await tick()
   t.after(() => stop())
-  assert.deepEqual(Object.keys(identity).sort(), ['id', 'panel', 'server'])
+  assert.deepEqual(Object.keys(identity).sort(), ['host', 'id', 'panel', 'server'])
+  assert.equal(identity.host, uxp.host.version)
   assert.equal(identity.server, secretHex)
   assert.equal(storage.size, 1)
   const wire = makeWire(nacl, service.secretKey, Buffer.from(identity.panel, 'hex'), 'server')
@@ -132,6 +135,11 @@ async function setup(t, mode = 'region', options = {}) {
     request: (args) => send({ type: 'read', requestId: 'req', session, args }),
   }
 }
+test('panel identifies the 2027 host in its read replies', async (t) => {
+  const p = await setup(t, 'region', { version: '28.0.0' })
+  await p.request({ op: 'list' })
+  assert.equal(p.receive().data.result.host, '28.0.0')
+})
 test('panel rejects unmatched handshake and policy upgrade and backs off without reading', async (t) => {
   for (const [mode, opts] of [
     ['full', {}],

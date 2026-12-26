@@ -30,7 +30,7 @@ try {
   const path = (x) => String(x).replace(/\\/g, '/')
   await core.executeAsModal(
     async (ctx) => {
-      check(u.host.version === '25.9.0' && before === state())
+      check(photoshopVersions.includes(u.host.version) && before === state())
       await app.open(entry)
       const d = app.activeDocument,
         { width, height } = spec

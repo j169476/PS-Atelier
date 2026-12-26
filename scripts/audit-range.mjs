@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { PNG } from 'pngjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from '../adapters/identity.mjs'
 import { local, readSmall } from '../adapters/store.mjs'
 import { rangeFixtures } from '../core/drawing/range-fixtures.mjs'
@@ -216,7 +217,7 @@ export async function auditRange(id, allowReplay = true) {
   assert.ok(
     spec.id === id &&
       mode === log.mode &&
-      log.host === '25.9.0' &&
+      photoshopVersions.includes(log.host) &&
       log.status === 'captured' &&
       log.originalsIntact === true
   )

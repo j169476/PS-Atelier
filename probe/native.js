@@ -288,7 +288,7 @@ async function execute(ctx) {
   }
   const initialTool = await controller.snapshot()
   try {
-    check(u.host.version === '25.9.0', 'HOST_VERSION')
+    check(photoshopVersions.includes(u.host.version), 'HOST_VERSION')
     const brushes = spec.ops.filter((o) => o.type === 'preset')
     if (brushes.length) {
       items = await catalogue()

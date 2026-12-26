@@ -20,12 +20,12 @@ node apps/mcp/main.mjs --backend brushes --pixels region --shelf localink
 - 挂载写入 `runtime/brushes-localink.local`，保存本地路径和使用标签。别名以小写字母开头，最长 32 个字符，后续可用小写字母、数字、短横线与下划线。
 - 同名重新挂载可换包，旧选择失效。换包后重新查询，并核对版本和序号。省略 `--shelf` 即可停止向该进程提供外部库。
 - 解析器只使用支持的内嵌数据。文件上限 64 MiB。外部笔迹为近似呈现，缺失笔尖、动态参数和应用专属引擎都可能影响表现。
-- 部分旧版面板检测会比对 Photoshop 25.9 中文版内置圆头笔刷的名称和设置摘要。它们仅用于识别本机是否兼容，不包含笔尖或预设文件。其他语言的名称或设置可能无法通过检测。
+- 原生试笔和部分面板会按宿主版本检查简体中文版内置「硬边圆」「硬边圆压力大小」的名称和完整工具设置，校验信息不含笔尖或预设文件。其他语言或自定义设置可能无法通过。先确认 `ps_brush_search` 返回 `ready: true`，换版后重新查询 `assetRevision`。
 - `.abr` 由用户自行安装到 Photoshop，借助原生接口使用。外部库解析器不读取 `.abr`。
 
 ## Photoshop 原生环境
 
-原生写入、试笔和重开验收只在 Windows + Photoshop 25.9.0 实测。需要自行安装 [Adobe UXP Developer Tools CLI](https://github.com/adobe-uxp/devtools-cli/blob/ef7e127b0e234e82b94d94e0c18443f3a738f929/packages/uxp-devtools-cli/README.md)，按 Adobe 指引启用开发者模式并完成权限确认。该设置会影响系统。使用普通 PNG 工程无需启用。
+原生写入、试笔和重开验收已在 Windows 上的 Photoshop 2024（`25.9.0`）和 2027（`28.0.0`）通过。需要自行安装 [Adobe UXP Developer Tools CLI](https://github.com/adobe-uxp/devtools-cli/blob/ef7e127b0e234e82b94d94e0c18443f3a738f929/packages/uxp-devtools-cli/README.md)，按 Adobe 指引启用开发者模式并完成权限确认。该设置会影响系统。使用普通 PNG 工程无需启用。
 
 将下面的路径改成可信安装中的 JavaScript 入口。此变量由本机操作者配置，使用 GUI 客户端时需让 MCP 子进程继承该值。默认位置是本地的 `runtime/uxp-cli-src/packages/uxp-devtools-cli/src/uxp.js`。
 
@@ -35,7 +35,9 @@ node "$env:PS_ATELIER_UXP_CLI" help
 node apps/mcp/main.mjs --backend brushes --pixels region --native
 ```
 
-请先启动 Photoshop，保存正在编辑的文件，并保持本地开发服务端口 14001 可用。脚本会在需要时启动服务并加载测试用 UXP 插件。不要同时运行 Studio、其他调试服务或操作宿主。只在信任客户端及工程时给 Atelier 增加 `--native`。已经启动的 MCP 进程需要重新连接。
+请先启动其中一个版本，保存正在编辑的文件，并保持本地开发服务端口 14001 可用。脚本会在需要时启动服务并加载测试用 UXP 插件。不要同时运行 Studio、其他调试服务或操作宿主。只在信任客户端及工程时给 Atelier 增加 `--native`。已经启动的 MCP 进程需要重新连接。
+
+`ps_capabilities` 中的 `hostVersion` 来自运行中的程序，无法读取时为 `null`。执行时以 Adobe UXP 连接和回执为准。可用 `node scripts/check-folio.mjs --native` 在独立工程上测试双画笔预览、参数恢复、原生编辑和重开。
 
 ## 调用顺序
 

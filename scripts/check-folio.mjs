@@ -210,8 +210,43 @@ try {
       source: 'photoshop',
       group: '常规画笔',
       keyword: '硬边圆',
-      limit: 1,
+      limit: 12,
     })
+    assert.ok(c.caps.supportedHostVersions.includes(normal.hostVersion))
+    if (c.caps.hostVersion) assert.equal(c.caps.hostVersion, normal.hostVersion)
+    assert.ok(normal.ready, 'Current brush cannot be restored on Photoshop ' + normal.hostVersion)
+    console.log('Photoshop', normal.hostVersion)
+    const indices = ['硬边圆', '硬边圆压力大小'].map((name) => {
+      const row = normal.rows.find((r) => r.name === name)
+      assert.ok(row, 'Missing test brush ' + name)
+      return row.index
+    })
+    const overrides = { size: 24, opacity: 83, flow: 71, angle: 16, hardness: 62 }
+    const preview = await c.call('ps_brush_preview', {
+      source: 'photoshop',
+      assetRevision: normal.assetRevision,
+      indices,
+      overrides,
+    })
+    assert.equal(preview.hostVersion, normal.hostVersion)
+    assert.ok(preview.originalsIntact && preview.restored)
+    assert.deepEqual(
+      preview.rows.map((row) => row.index),
+      indices
+    )
+    for (const row of preview.rows)
+      for (const [key, value] of Object.entries(overrides)) assert.equal(row.effective[key], value, key)
+    const { width, height } = PNG.sync.read(preview.image)
+    assert.deepEqual([width, height], [600, 104])
+    result.swatch = {
+      host: preview.hostVersion,
+      count: indices.length,
+      width,
+      height,
+      overrides,
+      restored: true,
+    }
+    console.log('Verified brush preview and restore', indices.length, width, height)
     const ops = [
       { type: 'duplicate', name: 'Moved', source: 'Highlight', opacity: 65, dx: 12, feather: 3 },
       { type: 'brightness', name: 'Values', brightness: 8, contrast: 6 },
@@ -220,7 +255,7 @@ try {
         type: 'preset',
         name: 'Native',
         revision: normal.assetRevision,
-        index: normal.rows[0].index,
+        index: indices[0],
         points: [
           [25, 15],
           [165, 24],
@@ -232,6 +267,7 @@ try {
     ]
     const outcome = await c.apply(await c.plan({ native: ops }))
     result.host = outcome.proof.native
+    assert.equal(result.host.host, normal.hostVersion)
     assert.ok(result.host.reopened && result.host.originalsIntact)
     result.master = await save()
   }

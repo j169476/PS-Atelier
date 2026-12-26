@@ -23,7 +23,7 @@ const notify = (name, v) => {
 const names = ['gaussianBlur']
 await publish()
 try {
-  check(u.host.version === '25.9.0')
+  check(photoshopVersions.includes(u.host.version))
   await action.addNotificationListener(names, notify)
   try {
     await core.executeAsModal(

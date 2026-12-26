@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runInNewContext } from 'node:vm'
 import { compileStudy } from '../scripts/build-live.mjs'
 import { pathGeometry } from '../core/drawing/path.mjs'
@@ -208,7 +209,7 @@ test('rejects filenames, empty crops, duplicate layers, out-of-bounds handles an
   o.part.points[1].incoming = [65, 0]
   assert.throws(() => compileStudy(spec(o)))
 })
-function harness(change) {
+function harness(change, version = '25.9.0') {
   const nodes = {},
     app = { activeDocument: { id: 42 }, documents: [{ id: 42 }] }
   let writes = 0,
@@ -300,7 +301,7 @@ function harness(change) {
   }
   const uxp = {
     entrypoints: { setup() {} },
-    host: { version: '25.9.0' },
+    host: { version },
     storage: {
       formats: {},
       localFileSystem: { getDataFolder: async () => folder, getPluginFolder: async () => folder },
@@ -320,6 +321,7 @@ function harness(change) {
   )
   if (['groups', 'late'].includes(change)) study.groups = [{ name: 'Group', count: 2 }]
   const run = runInNewContext(source + '\n' + groups + '\n' + player + ';run', {
+    photoshopVersions,
     require: (k) => (k === 'uxp' ? uxp : ps),
     document,
     study,
@@ -353,8 +355,9 @@ for (const [change, expected, commits] of [
   })
 
 test('grouped Live keeps the checked master and activates a separate brush copy', async () => {
-  const h = harness('groups')
+  const h = harness('groups', '28.0.0')
   await h.run()
+  assert.equal(h.audit().host, '28.0.0')
   assert.deepEqual(h.stats(), [2, 2, 'saved'])
   const { name, handoff } = h.audit()
   assert.equal(handoff.name, '手修 · 在此落笔')

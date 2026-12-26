@@ -1,9 +1,9 @@
 // Collect only this one-shot plugin's fixed filenames, after it has been
 // unloaded. Reruns may reuse identical bytes but never replace an output.
 import assert from 'node:assert/strict'
-import { realpath, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { runtime } from '../adapters/identity.mjs'
+import { pluginReport, runtime } from '../adapters/identity.mjs'
 import { local, readSmall } from '../adapters/store.mjs'
 import { auditRange } from './audit-range.mjs'
 import { rangeFixtures } from '../core/drawing/range-fixtures.mjs'
@@ -17,18 +17,7 @@ const plugin = 'local.psatelier.q' + id.slice(4, 17).replaceAll('-', '')
 const spec = JSON.parse(await readSmall(join(dir, 'spec.json'), 2048))
 assert.ok(spec.id === id && spec.plugin === plugin)
 const plan = rangeFixtures().setup(spec.mode)
-const src = join(
-  await realpath(process.env.APPDATA),
-  'Adobe',
-  'UXP',
-  'PluginsStorage',
-  'PHSP',
-  '25',
-  'Developer',
-  plugin,
-  'PluginData'
-)
-await local(src)
+const { folder: src, log: receipt } = await pluginReport(plugin, 'report.json')
 async function copy(name, max) {
   const bytes = await readSmall(join(src, name), max)
   const path = join(dir, name)
@@ -40,9 +29,8 @@ async function copy(name, max) {
   }
   return bytes
 }
-const receipt = JSON.parse(await readSmall(join(src, 'report.json'), 65536))
 assert.equal(receipt.status, 'captured', receipt.error ?? receipt.phase)
-assert.ok(receipt.originalsIntact && receipt.mode === spec.mode && receipt.host === '25.9.0')
+assert.ok(receipt.originalsIntact && receipt.mode === spec.mode)
 assert.deepEqual(receipt.plan, plan)
 assert.ok(Array.isArray(receipt.captures) && receipt.captures.length <= 26)
 let total = 0

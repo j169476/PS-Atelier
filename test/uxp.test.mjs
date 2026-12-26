@@ -1,10 +1,14 @@
 import test from 'node:test'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
 
 const src =
-  (await readFile('apps/uxp/photoshop.js', 'utf8')) + '\n' + (await readFile('apps/uxp/read.js', 'utf8'))
+  hostSource +
+  (await readFile('apps/uxp/photoshop.js', 'utf8')) +
+  '\n' +
+  (await readFile('apps/uxp/read.js', 'utf8'))
 const bounds = { left: 0, top: 0, right: 2, bottom: 2 }
 const request = {
   dir: 'file:test',
@@ -17,7 +21,7 @@ const request = {
   layer: '4',
 }
 
-async function run(overrides = {}, fail = false, single = false) {
+async function run(overrides = {}, fail = false, single = false, version = '25.9.0') {
   let reads = 0,
     releases = 0
   const files = {}
@@ -37,7 +41,7 @@ async function run(overrides = {}, fail = false, single = false) {
     ...overrides,
   }
   const uxp = {
-    host: { version: '25.9.0' },
+    host: { version },
     storage: {
       formats: { binary: 'bin' },
       localFileSystem: {
@@ -91,6 +95,12 @@ async function run(overrides = {}, fail = false, single = false) {
   })
   return { reads, releases, output: JSON.parse(files['response.json']), pixels: files['pixels.bin'] }
 }
+test('single-shot reads accept 2027 and fail closed before reading on unknown versions', async () => {
+  const current = await run({}, false, false, '28.0.0')
+  assert.equal(current.output.host, '28.0.0')
+  assert.equal(current.reads, 1)
+  assert.equal((await run({}, false, false, '28.0.1')).reads, 0)
+})
 test('UXP refuses similarly named files, dirty state, changed history and missing layers before imaging', async () => {
   for (const patch of [
     { path: 'T:/other/A0-manual.psd' },

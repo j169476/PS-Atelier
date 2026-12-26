@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, randomBytes } from 'node:crypto'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runInNewContext } from 'node:vm'
 import { readFile, mkdtemp, realpath, mkdir, writeFile, link, symlink, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -35,6 +36,7 @@ function fixture() {
     entries = [],
     mutations = []
   const controller = runInNewContext(code, {
+    photoshopVersions,
     require: (k) =>
       k === 'uxp'
         ? {

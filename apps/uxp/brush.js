@@ -1,14 +1,23 @@
-// Profile fingerprints are SHA-512 of the complete 25.9 zh_CN A0
+// Fingerprints cover complete zh_CN tool options on each calibrated version
 // currentToolOptions after sizing, including color, dynamics and overrides.
 // No descriptor, preset name or script is supplied by an MCP client.
 function brushController() {
   const { app, action, constants: C } = require('photoshop')
   const keys = ['hard-round', 'pressure-round']
   const names = ['硬边圆', '硬边圆压力大小']
-  const fingerprints = [
-    'ce4eeb77986d289244cd1ddd3ec35d62683b089540c96bb5922215b0225ff9e8daf808dcdf994d7b315cea979083a3a6c123450bb32155ae2c8df987ae189b26',
-    'b6c237a8e78e87da8cafd13a0593a86b20bc88aa1d88de60baef3c3c3a8f722b0a5a74302014768120325e5668a90ac1e917aa54f59d31a792878039b4d188f7',
-  ]
+  const { version, uiLocale } = require('uxp').host
+  const profiles = {
+    '25.9.0': [
+      'ce4eeb77986d289244cd1ddd3ec35d62683b089540c96bb5922215b0225ff9e8daf808dcdf994d7b315cea979083a3a6c123450bb32155ae2c8df987ae189b26',
+      'b6c237a8e78e87da8cafd13a0593a86b20bc88aa1d88de60baef3c3c3a8f722b0a5a74302014768120325e5668a90ac1e917aa54f59d31a792878039b4d188f7',
+    ],
+    '28.0.0': [
+      '55f0e5324cc021570198e0bf518bf53dc56a07aafb9007d5e2d21005bdd8125cee2dad0ddaf8009be4d636c6b6b1ccee7569452c4c356b7961f52fb0f26f49db',
+      '7381b815f0ab1634783605da8bf60c978f00be0c07da7320d88a9705e5efc8437f12a8899d4fb7a1e6c74750d8add2b87146689d42e78fdca2afae206ef7bde5',
+    ],
+  }
+  const fingerprints =
+    uiLocale === 'zh_CN' && Object.prototype.hasOwnProperty.call(profiles, version) ? profiles[version] : []
   const trial = [0, 0]
   let testedRevision
   function updateRevision(revision) {
@@ -45,7 +54,7 @@ function brushController() {
     const current = fingerprints.indexOf(hash)
     const front = app.foregroundColor.rgb.hexValue,
       back = app.backgroundColor.rgb.hexValue
-    const revision = digest([state.tool, hash, front, back, list])
+    const revision = digest([version, state.tool, hash, front, back, list])
     const canRestore = current >= 0 && counts[current] === 1 && front === '282828'
     return { current, revision, canRestore, counts }
   }
@@ -110,5 +119,11 @@ function brushController() {
     if (ok) trial[keys.indexOf(op.preset)] |= op.pressure ? 2 : 1
     return ok
   }
-  return { snapshot, assets, stroke, acceptTrial, preflight: async (op) => requireMatch(await snapshot(), op) }
+  return {
+    snapshot,
+    assets,
+    stroke,
+    acceptTrial,
+    preflight: async (op) => requireMatch(await snapshot(), op),
+  }
 }

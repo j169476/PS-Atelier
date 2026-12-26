@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from '../adapters/identity.mjs'
 import { rangeFixtures } from '../core/drawing/range-fixtures.mjs'
 const modes = ['depth', 'wide', 'mixed', 'boards', 'large', 'perf1', 'perf2', 'perf4']
@@ -26,6 +27,7 @@ const dir = join(runtime, id)
 const source = await readFile(new URL('../probe/range.js', import.meta.url), 'utf8')
 const spec = { id, plugin, mode, replay }
 const code = `require('uxp').entrypoints.setup({plugin:{create(){},destroy(){}},panels:{qa:{show(){},hide(){}}}})
+${hostSource}
 ;(async()=>{const spec=${JSON.stringify(spec)}
 ${rangeFixtures.toString()}
 ${boardCrop.toString()}
@@ -36,7 +38,7 @@ const manifest = {
   manifestVersion: 5,
   id: plugin,
   name: 'PS Atelier · Range QA',
-  version: '0.31.2',
+  version: '0.32.0',
   main: 'index.html',
   host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
   entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Range QA' } }],

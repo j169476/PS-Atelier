@@ -79,7 +79,7 @@ async function run() {
     }
     if (stopRequested) throw Error('已停止')
   }
-  const audit = { name, frames: 0, history: [], status: 'started' }
+  const audit = { name, host: host.version, frames: 0, history: [], status: 'started' }
   const modal = (commandName, fn) => core.executeAsModal(fn, { commandName, interactive: true })
   const active = (ctx) => {
     if (stopRequested || ctx.isCancelled) throw Error('已停止')
@@ -103,7 +103,7 @@ async function run() {
     )
   }
   try {
-    check(host.version === '25.9.0')
+    check(photoshopVersions.includes(host.version))
     const input = await storage.localFileSystem.getPluginFolder()
     const output = await storage.localFileSystem.getDataFolder()
     await modal('Atelier · Live', async (ctx) => {

@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { readPsd, initializeCanvas } from 'ag-psd'
 import { ensure, ReadError, workKey } from '../core/contracts.mjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from './identity.mjs'
 import { local, readSmall } from './store.mjs'
 import { verificationFrame } from './verification.mjs'
@@ -20,7 +21,7 @@ async function pin(id, root) {
     report.status === 'passed' &&
       report.reopened === true &&
       report.originalUnchanged === true &&
-      report.host === '25.9.0'
+      photoshopVersions.includes(report.host)
   )
   ensure(
     [256, 1536].includes(width) &&

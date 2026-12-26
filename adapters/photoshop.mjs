@@ -5,6 +5,7 @@ import { readFile, writeFile, unlink, realpath } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ensure, ReadError } from '../core/contracts.mjs'
+import { hostSource, photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { area } from '../core/pixels.mjs'
 import { projectStore, readSmall } from './store.mjs'
 
@@ -38,7 +39,7 @@ async function receive(work, request) {
     await delay(100)
     try {
       const result = JSON.parse(await readSmall(path, 256 * 1024))
-      ensure(result.id === request.id && result.host === '25.9.0')
+      ensure(result.id === request.id && photoshopVersions.includes(result.host))
       if (result.error) throw new ReadError(result.error)
       if (result.frame?.sourceBounds) {
         const pixels = join(work, 'pixels.bin')
@@ -75,7 +76,9 @@ export async function photoshopReader(run, photoshop) {
       target: target.replaceAll('\\', '/'),
       ...args,
     }
-    await writeFile(script, 'const request=' + JSON.stringify(request) + ';\n' + source, { flag: 'wx' })
+    await writeFile(script, hostSource + '\nconst request=' + JSON.stringify(request) + ';\n' + source, {
+      flag: 'wx',
+    })
     ensure(!signal?.aborted, 'CANCELLED')
     await launch(exe, script)
     const result = await receive(work, request)
@@ -85,7 +88,7 @@ export async function photoshopReader(run, photoshop) {
   return {
     projectId: store.projectId,
     backend: 'photoshop',
-    evidence: 'A0-manual / Photoshop 25.9.0 / single-shot',
+    evidence: 'A0-manual / Photoshop / single-shot',
     async status(signal) {
       try {
         const { host } = await invoke({}, signal)

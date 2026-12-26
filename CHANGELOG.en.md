@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 0.32.0 · Automatic detection of Photoshop 2024 and 2027 · 2026-12-27
+
+- Native mode detects one running instance of Photoshop 2024 (25.9.0) or 2027 (28.0.0) on Windows and checks the UXP connection, plugin data folder and receipts.
+- Studio binds each pairing to its host version. Existing 2024 pairings remain usable. Chinese round brush profiles are version-specific. Refresh brush search results after switching.
+- `node scripts/check-folio.mjs --native` now checks both brush previews, restoration and version consistency. See the [native setup](docs/BRUSHES.en.md) and [Studio pairing guide](docs/STUDIO.en.md).
+
 ## 0.31.2 · Local registration and delivery · 2026-12-26
 
 - **Local registration.** Run `node scripts/folio.mjs enroll FILE` to compute the SHA-256 of a selected PNG or PSD and register a separate project. The result includes the project ID and verified source digest. Use `open FILE SHA256 [ATLAS]` for a previously confirmed digest or a partition map.

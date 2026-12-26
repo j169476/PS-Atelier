@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { randomUUID, randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const mode = process.argv[2] || 'inspect'
@@ -26,7 +27,7 @@ if (mode === 'link') {
     throw Error('Expected loopback port')
   config.key = randomBytes(24).toString('hex')
 }
-const body = 'const run = ' + JSON.stringify(config) + ';\n' + source
+const body = hostSource + '\nconst run = ' + JSON.stringify(config) + ';\n' + source
 new Function('return (async function(){\n' + body + '\n})()')
 await mkdir(dir, { recursive: true })
 if (mode === 'link') {

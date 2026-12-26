@@ -158,7 +158,7 @@ function snapshot(doc) {
 }
 await execute(async (ctx) => {
   check(!app.documents.length, 'Refusing to run with open documents')
-  check(uxp.host.version === '25.9.0' && uxp.host.uiLocale === 'zh_CN', 'Host needs calibration')
+  check(photoshopVersions.includes(uxp.host.version) && uxp.host.uiLocale === 'zh_CN', 'Host needs calibration')
   let doc = await newDocument()
   log.reads = {}
   log.documentID = doc.id

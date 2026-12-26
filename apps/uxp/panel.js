@@ -28,7 +28,9 @@ uxp.entrypoints.setup({
   panels: { atelierReader: { show() {}, hide() {} } },
 })
 async function setup() {
-  requirePanel(uxp.host.version === '25.9.0')
+  const host = uxp.host.version
+  requirePanel(photoshopVersions.includes(host))
+  if (config.dataByHost) config.data = config.dataByHost[host]
   const { secureStorage, localFileSystem } = uxp.storage
   const label = 'reader-' + config.id
   let secret
@@ -42,8 +44,10 @@ async function setup() {
   requirePanel(secret.length === 32 && secret.some((b) => b !== 0))
   const pub = hex(nacl.box.keyPair.fromSecretKey(secret).publicKey)
   const folder = await localFileSystem.getDataFolder()
+  if (config.documents || config.project || config.retouch || config.edition)
+    requirePanel(config.data && String(folder.nativePath).replace(/\\/g, '/') === config.data)
   const file = await folder.createFile('identity.json', { overwrite: true })
-  await file.write(JSON.stringify({ id: config.id, server: config.server, panel: pub }))
+  await file.write(JSON.stringify({ id: config.id, server: config.server, panel: pub, host }))
   if (config.project) workspaceController = { project: studioController(config, folder) }
   if (config.edition) workspaceController = { edition: exportController(config, folder) }
   if (config.retouch) workspaceController = { retouch: retouchController(config, folder, secret) }

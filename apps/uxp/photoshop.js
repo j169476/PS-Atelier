@@ -167,7 +167,7 @@ async function readPhotoshop(request, receivePixels) {
     }
   }
   try {
-    assertRead(output.host === '25.9.0')
+    assertRead(photoshopVersions.includes(output.host))
     const docs = Array.from(app.documents).filter(
       (d) =>
         d.name === (request.owned?.name ?? 'A0-manual.psd') &&

@@ -10,8 +10,10 @@ import { connectStudio } from './studio-host.mjs'
 const [pair, cli] = process.argv.slice(2)
 await connectStudio(
   pair,
-  async () => {
+  async (hostVersion) => {
     const opts = await credentials(pair, 'region', false, false, false, false, true)
+    assert.equal(opts.hostVersion, hostVersion)
+    console.log('Photoshop', hostVersion)
     const projectId = await createBook(opts, { width: 1600, height: 1000, dpi: 144, transparent: true })
     const book = await openBook(opts, projectId)
     console.log('New local check', projectId)
@@ -50,6 +52,7 @@ await connectStudio(
           await delay(250)
         }
         assert.ok(caps.writeEnabled)
+        assert.equal(caps.hostVersion, hostVersion)
         const bind = { projectId, sessionId: caps.sessionId, revision: caps.revision }
         async function apply(edit) {
           const requestId = randomUUID()

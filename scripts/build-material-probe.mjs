@@ -3,6 +3,7 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from '../adapters/identity.mjs'
 import { projectStore, readSmall, local } from '../adapters/store.mjs'
 import { materialCase } from './material-case.mjs'
@@ -79,6 +80,7 @@ for (const [i, l] of layers.entries()) {
 if (selection) await save('selection.gray', selection)
 const source = await readFile(new URL('../probe/materials.js', import.meta.url), 'utf8')
 const js = `require('uxp').entrypoints.setup({plugin:{create(){},destroy(){}},panels:{qa:{show(){},hide(){}}}})
+${hostSource}
 ;(async()=>{const spec=${JSON.stringify(spec)}
 ${source}
 })().catch(e=>console.warn('Material QA',String(e)))`
@@ -91,7 +93,7 @@ await save(
       manifestVersion: 5,
       id: plugin,
       name: 'PS Atelier · Material QA',
-      version: '0.31.2',
+      version: '0.32.0',
       main: 'index.html',
       host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
       entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Material QA' } }],

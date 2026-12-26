@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 核对 MCP 接入和权限 | `mock` | Node.js，使用合成数据，默认关闭像素读取 |
 | PNG 拆层、蒙版、变形、修补、导出 | `atelier` | Node.js，可离线运行，不依赖 Photoshop |
-| 读取已保存 PSD、保留原生结构编辑副本 | `atelier`，原生编辑加 `--native` | 原生操作需要 Windows、Photoshop 25.9.0 和 Adobe UXP CLI |
+| 读取已保存 PSD、保留原生结构编辑副本 | `atelier`，原生编辑加 `--native` | 原生操作需要 Windows、Photoshop 2024（25.9.0）或 2027（28.0.0）及 Adobe UXP CLI |
 | 查询和试用自己的画笔 | `brushes` 或工程的 `--shelf` | 外部库使用 Python 3.10+，原生预设使用 Photoshop |
 | 在配对面板里反复修订 | `project` | [Studio 配对和恢复](STUDIO.md) |
 
@@ -69,7 +69,7 @@ npm.cmd run check:skill -- --region
 
 - 平面图只能确定可见像素。被遮挡的区域需要补画，建议保留单独图层，区分原有细节和推测内容。
 - PNG 工程支持单边至多 8192 像素、面积至多 12 × 1024² 像素、输入至多 80 MiB。原生 PSD 读取限 RGB 8 位 PSD v1，面积至多 32 × 1024² 像素、文件至多 768 MiB。不同操作还有各自的预算。
-- 原生验证以 Windows 和 Photoshop 25.9.0 为准。其他版本、PSB、16 位、复杂智能对象和任意图层效果的往返兼容性未做通用保证。
+- Windows 原生模式支持两个经实测的版本 `25.9.0` 和 `28.0.0`。只打开一个版本，MCP 会自动识别，执行时再用 UXP 核对。`ps_capabilities` 返回 `hostVersion` 和 `supportedHostVersions`。无法确认宿主、同时打开多个版本或版本未获支持时会停止原生操作。其他版本、PSB、16 位、复杂智能对象和任意图层效果的往返兼容性未做通用保证。
 - 将 `runtime/` 当作私人工作目录。里面可能包含原图、PSD、预览、工程记录与配对材料。不要提交、分享或直接改写它。详见[本地数据与安全](../SECURITY.md)。
 
 ## 拆层示例

@@ -179,7 +179,7 @@ function createDocuments(config, jobs) {
       const bound = action === 'close' || action === 'copy'
       assert(
         config.documents === true &&
-          host.version === '25.9.0' &&
+          photoshopVersions.includes(host.version) &&
           args.op === 'document' &&
           ['new', 'copy', 'open', 'close'].includes(action) &&
           ['new', 'copy'].includes(origin) &&
@@ -335,7 +335,7 @@ function createDocuments(config, jobs) {
     try {
       assert(
         config.paint === true &&
-          host.version === '25.9.0' &&
+          photoshopVersions.includes(host.version) &&
           args.op === 'paint' &&
           Object.keys(args).sort().join(',') ===
             'expiresAt,key,op,operations,requestId,ticket,version,workKey'
@@ -477,7 +477,7 @@ function createDocuments(config, jobs) {
     try {
       assert(
         config.paint === true &&
-          host.version === '25.9.0' &&
+          photoshopVersions.includes(host.version) &&
           args.op === 'reconcile' &&
           Object.keys(args).sort().join(',') === 'op,requestId,ticket,workKey'
       )

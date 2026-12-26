@@ -1,4 +1,5 @@
-// Fixed PS 25.9 lab descriptor. This function also runs inside UXP.
+import { photoshopVersions } from './photoshop-host.mjs'
+// The lab descriptor also runs inside UXP.
 export function softenCommand(request, current) {
   if (
     !request ||
@@ -11,7 +12,7 @@ export function softenCommand(request, current) {
     request.radius > 6
   )
     throw Error('INVALID_ARGUMENT')
-  if (current.host !== '25.9.0') throw Error('UNSUPPORTED_HOST')
+  if (!photoshopVersions.includes(current.host)) throw Error('UNSUPPORTED_HOST')
   if (current.active !== request.layer || current.count !== 1) throw Error('STALE_BINDING')
   if (current.safe !== true || current.selection !== false) throw Error('PROTECTED')
   return {

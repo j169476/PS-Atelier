@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { initializeCanvas, readPsd } from 'ag-psd'
 import { PNG } from 'pngjs'
-import { runtime } from '../adapters/identity.mjs'
+import { pluginReport, runtime } from '../adapters/identity.mjs'
 import { local, readSmall } from '../adapters/store.mjs'
 import { canvasFits, stagePlan } from '../core/drawing/canvas.mjs'
 import { pathGeometry } from '../core/drawing/path.mjs'
@@ -62,21 +62,9 @@ export async function auditLive(
   assert.match(label, /^[a-z0-9-]{1,48}$/)
   assert.match(id, /^Atelier-[0-9]{13}$/)
   const bundle = join(runtime, 'live-' + label)
-  const folder = join(
-    process.env.APPDATA,
-    'Adobe',
-    'UXP',
-    'PluginsStorage',
-    'PHSP',
-    '25',
-    'Developer',
-    'local.psatelier.live',
-    'PluginData'
-  )
   await local(bundle)
-  await local(folder)
+  const { folder, log } = await pluginReport('local.psatelier.live', id + '.json')
   const read = (suffix, max) => readSmall(join(folder, id + suffix), max)
-  const log = json(await read('.json', 65536))
   assert.ok(log.name === id && log.status === 'saved')
   const first = (await readSmall(join(bundle, 'main.js'), 1024 * 1024))
     .toString('utf8')

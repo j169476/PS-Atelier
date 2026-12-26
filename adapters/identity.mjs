@@ -5,16 +5,81 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import nacl from 'tweetnacl'
 import { ensure } from '../core/contracts.mjs'
+import { legacyVersion, photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { projectStore, readSmall, local } from './store.mjs'
 
 export const runtime = fileURLToPath(new URL('../runtime/', import.meta.url))
 export const pluginId = 'local.psatelier.reader'
 export const port = 43186
-export async function pluginData() {
+export async function pluginData(version, plugin = pluginId) {
+  ensure(photoshopVersions.includes(version), 'UNSUPPORTED_HOST')
+  ensure(typeof plugin === 'string' && /^local\.psatelier\.[a-z0-9]+$/.test(plugin))
   const base = await realpath(process.env.APPDATA)
-  return join(base, 'Adobe', 'UXP', 'PluginsStorage', 'PHSP', '25', 'Developer', pluginId, 'PluginData')
+  return join(
+    base,
+    'Adobe',
+    'UXP',
+    'PluginsStorage',
+    'PHSP',
+    version.split('.')[0],
+    'Developer',
+    plugin,
+    'PluginData'
+  )
+}
+// Offline QA can run after Photoshop exits. Locate one named receipt, and
+// require its recorded version to agree with the folder where UXP saved it.
+export async function pluginReport(plugin, name) {
+  ensure(/^[a-zA-Z0-9-]+\.json$/.test(name))
+  const matches = []
+  for (const version of photoshopVersions) {
+    const folder = await pluginData(version, plugin)
+    try {
+      await local(folder)
+      const log = JSON.parse(await readSmall(join(folder, name), 65536))
+      const host = plugin === 'local.psatelier.live' && log.host === undefined ? legacyVersion : log.host
+      ensure(host === version, 'STALE_BINDING')
+      matches.push({ folder, log })
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e
+    }
+  }
+  ensure(matches.length === 1, 'STALE_BINDING')
+  return matches[0]
 }
 export const publicKey = z.string().regex(/^[a-f0-9]{64}$/)
+const panelBinding = z.strictObject({ host: z.enum(photoshopVersions), panel: publicKey })
+
+export async function panelPin(dir) {
+  const raw = (await readSmall(join(dir, 'panel.pub'), 256)).toString()
+  // Before dual-host support this file was exactly one public key, always for PS 2024.
+  if (raw.length === 64) return { host: legacyVersion, panel: publicKey.parse(raw) }
+  return panelBinding.parse(JSON.parse(raw))
+}
+
+// Match the newly built panel's ID and server key, never the newest file on disk.
+export async function panelIdentity(info, version, folder) {
+  ensure(photoshopVersions.includes(version), 'UNSUPPORTED_HOST')
+  const data = folder ?? (await pluginData(version))
+  let raw
+  try {
+    raw = JSON.parse(await readSmall(join(data, 'identity.json'), 2048))
+  } catch (e) {
+    if (e.code === 'ENOENT') return null
+    throw e
+  }
+  if (raw.id !== info.id || raw.server !== info.server) return null
+  const identity = z
+    .strictObject({
+      id: z.literal(info.id),
+      server: z.literal(info.server),
+      panel: publicKey,
+      host: z.literal(version).optional(),
+    })
+    .parse(raw)
+  ensure((identity.host ?? legacyVersion) === version && identity.panel !== info.server, 'STALE_BINDING')
+  return { host: version, panel: identity.panel }
+}
 export function dpapi(mode, bytes) {
   ensure(process.platform === 'win32')
   const shell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -96,7 +161,8 @@ export async function credentials(
   ensure(!paint || (documents && info.paint === true), 'ACCESS_DENIED')
   const rank = ['none', 'region', 'full']
   ensure(rank.includes(pixels) && rank.indexOf(pixels) <= rank.indexOf(info.pixels), 'PIXELS_DISABLED')
-  const pin = publicKey.parse((await readSmall(join(dir, 'panel.pub'), 64)).toString())
+  const { panel: pin, host: hostVersion } = await panelPin(dir)
+  const data = await pluginData(hostVersion)
   const secret = await dpapi('unprotect', await readSmall(join(dir, 'server.dpapi'), 4096))
   ensure(
     secret.length === 32 &&
@@ -115,14 +181,15 @@ export async function credentials(
   let work
   if (documents) {
     const { workspace } = await import('./workspace.mjs')
-    work = await workspace({ dir, data: await pluginData(), store, pair: id, secret })
+    work = await workspace({ dir, data, store, pair: id, secret })
   }
   return {
     id,
+    hostVersion,
     store,
-    ...(project ? { project: true, dir, data: await pluginData() } : {}),
-    ...(edition ? { edition: true, dir, data: await pluginData() } : {}),
-    ...(retouch ? { retouch: true, dir, data: await pluginData() } : {}),
+    ...(project ? { project: true, dir, data } : {}),
+    ...(edition ? { edition: true, dir, data } : {}),
+    ...(retouch ? { retouch: true, dir, data } : {}),
     port,
     secret,
     peer: Buffer.from(pin, 'hex'),

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { readFile } from 'node:fs/promises'
 import { toNative16, toFull16, boardCrop, previewRGB } from '../core/drawing/range.mjs'
 import { timing, verifyHeader, auditRange } from '../scripts/audit-range.mjs'
@@ -107,7 +108,14 @@ test('the bundled UXP probe refuses unexpected host versions before opening a do
   const execute = new Function(
     'require',
     'spec',
-    'return (async()=>{' + rangeFixtures.toString() + '\n' + boardCrop.toString() + '\n' + source + '\n})()'
+    'return (async()=>{' +
+      hostSource +
+      rangeFixtures.toString() +
+      '\n' +
+      boardCrop.toString() +
+      '\n' +
+      source +
+      '\n})()'
   )
   let result
   const folder = {

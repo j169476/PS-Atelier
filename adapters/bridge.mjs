@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 import nacl from 'tweetnacl'
 import { makeWire } from './wire.mjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { pluginId } from './identity.mjs'
 import { ensure, ReadError } from '../core/contracts.mjs'
 
@@ -112,10 +113,12 @@ export async function createBridge(options, timing = {}) {
           m.protocol === 1 &&
           m.plugin === pluginId &&
           m.id === id &&
-          m.host === '25.9.0' &&
+          photoshopVersions.includes(m.host) &&
+          (options.hostVersion === undefined || m.host === options.hostVersion) &&
           /^[0-9a-f]{48}$/.test(m.nonce)
       )
       valid(!active())
+      c.version = m.host
       c.stage = 'verify'
       c.until = Date.now() + time.lease
       c.send({
@@ -158,7 +161,7 @@ export async function createBridge(options, timing = {}) {
     }
     valid(exact(m, 'result,session,type') && m.type === 'result' && c.pending)
     const result = m.result
-    valid(result.id === c.pending.id && result.host === '25.9.0')
+    valid(result.id === c.pending.id && result.host === c.version)
     if (result.error) {
       valid(
         !bytes.length &&
@@ -332,7 +335,7 @@ export async function createBridge(options, timing = {}) {
     ...(options.edition ? { edition: (args, signal, session) => request(args, signal, session) } : {}),
     ...(options.retouch ? { retouch: (args, signal, session) => request(args, signal, session) } : {}),
     backend: 'panel',
-    evidence: 'A0-manual / Photoshop 25.9.0 / UXP panel v1',
+    evidence: 'A0-manual / Photoshop / UXP panel v1',
     get sessionId() {
       active()
       return generation
@@ -347,7 +350,7 @@ export async function createBridge(options, timing = {}) {
       const available = Boolean(active())
       return {
         available,
-        version: available ? '25.9.0' : null,
+        version: current?.version ?? null,
         reason: available ? undefined : busy ? 'BUSY' : 'UNAVAILABLE',
         transport: {
           protocol: 1,

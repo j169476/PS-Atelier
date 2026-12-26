@@ -39,7 +39,7 @@ PS Atelier 让 **Codex 通过 MCP 连接本机的 Adobe Photoshop**。Codex 通�
 
 ## 开发参考
 
-运行环境为 Node.js 22+。Photoshop 原生功能在 Windows 和 Photoshop 25.9.0 上验证。MCP 服务在本机运行，客户端可能会将预览和工具结果发送给模型。
+运行环境为 Node.js 22+。原生模式会自动识别 Windows 上正在运行的 Photoshop 2024（`25.9.0`）或 2027（`28.0.0`）。每次只启动其中一个版本，使用 `ps_capabilities` 查看 `hostVersion`。MCP 服务在本机运行，客户端可能会将预览和工具结果发送给模型。
 
 [接入与验证](docs/WORKFLOW.md#快速上手) · [Studio 面板](docs/STUDIO.md) · [工具参数](skills/ps-workbench/operations.zh-CN.md) · [区域算法](docs/REGION.md) · [运行限制](docs/WORKFLOW.md#工作边界) · [本地数据与安全](SECURITY.md) · [版本记录](CHANGELOG.md)
 

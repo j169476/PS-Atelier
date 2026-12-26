@@ -19,7 +19,7 @@ const old = state(),
   ids = Array.from(app.documents, (d) => d.id)
 await publish()
 try {
-  check(u.host.version === '25.9.0')
+  check(photoshopVersions.includes(u.host.version))
   const patches = []
   for (let i = 0; i < spec.changes.length; i++)
     patches.push(

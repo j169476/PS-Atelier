@@ -1,75 +1,54 @@
 // CLI for the Adobe developer service. A single build can serve many projects.
-import { spawn, execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { join, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { profile, pluginData, runtime } from '../adapters/identity.mjs'
-import { readSmall, local } from '../adapters/store.mjs'
+import { profile, panelIdentity, panelPin } from '../adapters/identity.mjs'
+import { withPhotoshopPlugin } from '../adapters/uxp-service.mjs'
+import { local } from '../adapters/store.mjs'
 import { exists } from '../adapters/project-book.mjs'
 import assert from 'node:assert/strict'
-const root = resolve(runtime, '..')
-const exec = promisify(execFile)
-export async function connectStudio(
-  pair,
-  run,
-  cli = process.env.PS_ATELIER_UXP_CLI || join(runtime, 'uxp-cli-src/packages/uxp-devtools-cli/src/uxp.js')
-) {
-  cli = resolve(cli)
+
+export async function connectStudio(pair, run, cli) {
   const { dir, info } = await profile(pair)
   assert.ok(info.project)
   const panel = join(dir, 'panel')
   await local(panel)
-  const node = async (cwd, ...args) =>
-    (await exec(process.execPath, args, { cwd, windowsHide: true, timeout: 55000 })).stdout
-  const service = spawn(process.execPath, [cli, 'service', 'start'], {
-    cwd: runtime,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  let log = ''
-  for (const p of [service.stdout, service.stderr]) p.on('data', (d) => (log = (log + d).slice(-8192)))
-  try {
-    for (let i = 0; i < 100; i++) {
-      await wait(250)
-      if (service.exitCode !== null) break
-      if (!log.includes('PS(25.9.0) connected to service') || !log.includes('now running at port 14001'))
-        continue
-      const command = (op, ...args) => node(panel, cli, 'plugin', op, ...args)
-      await command('validate')
-      const loaded = await command('load', '--apps', 'PS')
-      assert.match(loaded, /Plugin Load Success/)
-      try {
-        const data = await pluginData()
-        let ready = false
-        for (let j = 0; j < 50; j++) {
-          await wait(200)
-          try {
-            const pub = JSON.parse(await readSmall(join(data, 'identity.json'), 2048))
-            ready = pub.id === info.id && pub.server === info.server
-            if (ready) break
-          } catch {}
+  const path = join(dir, 'panel.pub')
+  const pin = (await exists(path)) ? await panelPin(dir) : null
+  return withPhotoshopPlugin(
+    panel,
+    async (version) => {
+      for (let j = 0; j < 50; j++) {
+        await wait(200)
+        let identity
+        try {
+          identity = await panelIdentity(info, version)
+        } catch (e) {
+          if (e instanceof SyntaxError) continue // UXP may still be writing.
+          throw e
         }
-        assert.ok(ready)
-        if (!(await exists(join(dir, 'panel.pub')))) await node(root, 'scripts/panel.mjs', 'pair', pair)
-        const pub = JSON.parse(await readSmall(join(data, 'identity.json'), 2048))
-        assert.equal(pub.panel, (await readSmall(join(dir, 'panel.pub'), 64)).toString())
-        return await run()
-      } finally {
-        await command('unload', '--apps', 'PS')
+        if (!identity) continue
+        if (!pin) await writeFile(path, JSON.stringify(identity), { flag: 'wx' })
+        assert.deepEqual(identity, await panelPin(dir))
+        return await run(version)
       }
+      throw Error('PANEL_NOT_READY')
+    },
+    {
+      cli,
+      beforeLoad(version) {
+        if (pin && pin.host !== version) throw Error('PANEL_HOST_MISMATCH')
+      },
     }
-    throw Error('UXP_UNAVAILABLE')
-  } finally {
-    if (service.exitCode === null) service.kill()
-  }
+  )
 }
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [pair, cli] = process.argv.slice(2)
   await connectStudio(
     pair,
-    async () => {
-      console.log('Studio ready. Press Enter to unload.')
+    async (version) => {
+      console.log('Studio ready on Photoshop ' + version + '. Press Enter to unload.')
       process.stdin.resume()
       await new Promise((done) => {
         process.stdin.once('data', done)

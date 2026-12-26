@@ -132,7 +132,7 @@ try {
     async (ctx) => {
       const prior = state()
       try {
-        check(u.host.version === '25.9.0', 'HOST_VERSION')
+        check(photoshopVersions.includes(u.host.version), 'HOST_VERSION')
         const items = await catalogue()
         log.ready = (await controller.snapshot()).canRestore
         if (!spec.indices) log.items = items

@@ -26,7 +26,7 @@ try {
         saved: d.saved,
       }))
       for (const [i, entry] of spec.docs.entries()) {
-        check(state() === before && u.host.version === '25.9.0')
+        check(state() === before && photoshopVersions.includes(u.host.version))
         const f = await input.getEntry('case-' + i + '.psd')
         await app.open(f)
         const d = app.activeDocument

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { label, color, demand } from '../core/studio.mjs'
 import { qaBundle } from '../scripts/resume-probe.mjs'
 import { controls } from './brush-sheet.mjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runNative } from './native-brushes.mjs'
 import { runtime } from './identity.mjs'
 import { local, readSmall } from './store.mjs'
@@ -191,7 +192,7 @@ export function verifyNative(plan, bytes, log) {
     sourceSha,
   } = plan
   demand(
-    log.host === '25.9.0' &&
+    photoshopVersions.includes(log.host) &&
       log.originalsIntact &&
       log.reopened &&
       log.undo &&
@@ -251,8 +252,7 @@ export async function nativeEdit(inputFile, outputFile, ops, beforeHost = () => 
   raw = null
   const staged = join(runtime, id, 'source.psd')
   demand((await hashFile(staged)) === plan.sourceSha, 'STALE_REVISION')
-  beforeHost()
-  const { log, file } = await runNative(id, plan.spec, 1200)
+  const { log, file } = await runNative(id, plan.spec, 1200, beforeHost)
   const result = await readSmall(file, bytesLimit)
   const proof = verifyNative(plan, result, log)
   demand((await hashFile(inputFile)) === plan.sourceSha, 'STALE_REVISION')

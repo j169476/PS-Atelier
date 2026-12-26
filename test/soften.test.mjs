@@ -4,6 +4,7 @@ import { softenCommand } from '../core/drawing/soften.mjs'
 const active = { host: '25.9.0', active: 33, count: 1, safe: true, selection: false }
 const request = { layer: 33, radius: 1.5 }
 test('silent commands match both UI captures in document pixels', () => {
+  assert.deepEqual(softenCommand(request, { ...active, host: '28.0.0' }), softenCommand(request, active))
   for (const radius of [4.5, 1.5]) {
     assert.deepEqual(softenCommand({ ...request, radius }, active), {
       _obj: 'gaussianBlur',

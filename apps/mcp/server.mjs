@@ -10,7 +10,7 @@ export function encode(bytes, width, height) {
 }
 export async function serve(host, pixels, protocol) {
   const call = protocol?.call ?? createReader({ host, pixels, encode })
-  const server = new Server({ name: 'ps-atelier', version: '0.31.2' }, { capabilities: { tools: {} } })
+  const server = new Server({ name: 'ps-atelier', version: '0.32.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: protocol?.tools ?? toolsFor(host) }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
     const { data, image } = await call(params.name, params.arguments ?? {}, extra.signal)

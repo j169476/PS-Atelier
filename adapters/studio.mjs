@@ -99,6 +99,7 @@ export async function studioProtocol(options, bridge, projectId) {
         return ok({
           ...copyInfo(head),
           available: status.available,
+          hostVersion: status.version ?? null,
           reason: status.reason,
           writeEnabled: status.available && !head.frozen,
           frozen: !!head.frozen,

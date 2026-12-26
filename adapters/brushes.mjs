@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { controls, kind, author, approximate, sample, classify, sheet } from './brush-sheet.mjs'
 import { loadSet, digest } from './brush-library.mjs'
+import { runningPhotoshop } from './uxp-service.mjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { nativeBatch } from './native-brushes.mjs'
 import { demand, guide, label, uid, color } from '../core/studio.mjs'
 import { rect, workKey } from '../core/contracts.mjs'
@@ -119,9 +121,19 @@ export function brushProtocol({ slot, native = false, project, load = loadSet, b
       const ok = (data, image) => ({ data: { status: 'ok', ...data }, ...(image ? { image } : {}) })
       const sources = [...(slot ? ['external'] : []), ...(native ? ['photoshop'] : [])]
       if (name === 'ps_capabilities') {
+        const version = native ? await runningPhotoshop() : null
+        const hostInfo = native
+          ? {
+              hostVersion: photoshopVersions.includes(version) ? version : null,
+              supportedHostVersions: photoshopVersions,
+              ...(version && !photoshopVersions.includes(version)
+                ? { hostError: version === 'MULTIPLE_HOSTS' ? version : 'UNSUPPORTED_HOST' }
+                : {}),
+            }
+          : {}
         if (project) {
           const result = await project.call(name, raw, signal)
-          if (result.data.status === 'ok') result.data.brushSources = sources
+          if (result.data.status === 'ok') Object.assign(result.data, { brushSources: sources }, hostInfo)
           return result
         }
         z.strictObject({}).parse(raw)
@@ -132,6 +144,7 @@ export function brushProtocol({ slot, native = false, project, load = loadSet, b
           maxResults: 12,
           maxSamples: 8,
           nativeBlocked: frozen,
+          ...hostInfo,
         })
       }
       if (!Object.hasOwn(shapes, name)) {
@@ -155,6 +168,7 @@ export function brushProtocol({ slot, native = false, project, load = loadSet, b
           {
             source: 'photoshop',
             assetRevision: log.revision,
+            hostVersion: log.host,
             restored: log.restored,
             originalsIntact: log.originalsIntact,
             rows: log.captures.map(({ effective, rgb, preset, group }, i) => ({
@@ -173,7 +187,7 @@ export function brushProtocol({ slot, native = false, project, load = loadSet, b
       const info = {
         source: ps ? 'photoshop' : 'external',
         assetRevision: set.revision,
-        ...(ps ? { ready: set.ready } : {}),
+        ...(ps ? { ready: set.ready, hostVersion: set.host } : {}),
       }
       if (a.assetRevision) demand(a.assetRevision === set.revision, 'STALE_ASSET')
       if (name === 'ps_brush_groups') {

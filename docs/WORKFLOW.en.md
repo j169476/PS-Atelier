@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Test MCP connectivity and permissions | `mock` | Node.js. Uses synthetic data with pixel access off by default. |
 | Separate PNG layers, mask, warp, repair and export | `atelier` | Node.js. Runs offline without Photoshop. |
-| Read a saved PSD or edit a copy with its native structure intact | `atelier`, adding `--native` for native edits | Native operations require Windows, Photoshop 25.9.0 and the Adobe UXP CLI. |
+| Read a saved PSD or edit a copy with its native structure intact | `atelier`, adding `--native` for native edits | Native operations require Windows, Photoshop 2024 (25.9.0) or 2027 (28.0.0), and the Adobe UXP CLI. |
 | Browse and try your own brushes | `brushes` or a project's `--shelf` option | Python 3.10+ for external libraries, Photoshop for native presets. |
 | Revise a project through the paired panel | `project` | [Studio pairing and recovery](STUDIO.en.md) |
 
@@ -69,7 +69,7 @@ npm.cmd run check:skill -- --region
 
 - A flat image records visible pixels. Reconstruct hidden areas on separate layers so that inferred details remain distinguishable from the source.
 - PNG projects allow up to 8192 pixels per side, 12 × 1024² pixels in total and 80 MiB per input. Native PSD reading supports 8-bit RGB PSD v1 files up to 32 × 1024² pixels and 768 MiB. Individual operations have additional limits.
-- Native checks were run on Windows with Photoshop 25.9.0. Round-trip compatibility with other versions, PSB, 16-bit images, complex smart objects and arbitrary layer effects remains unverified.
+- On Windows, native mode detects a single running Photoshop instance and checks its version again via UXP when executing a request. `ps_capabilities` reports `hostVersion` and `supportedHostVersions`. Native operations stop if the host is unverified, ambiguous, or outside the two tested versions `25.9.0` and `28.0.0`. Round-trip compatibility with other versions, PSB, 16-bit images, complex smart objects and arbitrary layer effects remains unverified.
 - Keep `runtime/` private. It may contain originals, PSDs, previews, project history and pairing material. Avoid committing, sharing or directly modifying it. See [Local data and permissions](../SECURITY.en.md).
 
 ## Layer separation example

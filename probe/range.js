@@ -403,7 +403,7 @@ async function perf() {
 }
 await publish()
 try {
-  check(log.host === '25.9.0', 'unsupported host')
+  check(photoshopVersions.includes(log.host), 'unsupported host')
   await core.executeAsModal(
     async (c) => {
       ctx = c

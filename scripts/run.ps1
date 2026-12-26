@@ -3,15 +3,28 @@
 param(
     [ValidateSet('inspect','calibrate','a0')]
     [string] $Mode = 'inspect',
-    [string] $PhotoshopPath = (Get-Item -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Photoshop.PSJSFileType.180\shell\open\command').GetValue('').Split('"')[1]
+    [string] $PhotoshopPath
 )
 $ErrorActionPreference = 'Stop'
-$executable = Get-Item -LiteralPath $PhotoshopPath
-if ($executable.Name -ne 'Photoshop.exe' -or $executable.VersionInfo.ProductVersion -ne '25.9') {
-    throw 'Only Photoshop 25.9 has been calibrated.'
+$running = @(Get-Process -Name Photoshop -ErrorAction SilentlyContinue)
+if ($running.Count -gt 1) { throw 'Multiple Photoshop instances are running.' }
+if (-not $PhotoshopPath) {
+    if ($running.Count -eq 1) { $PhotoshopPath = $running[0].Path }
+    else {
+        $key = Get-Item -LiteralPath 'Registry::HKEY_CLASSES_ROOT\Photoshop.PSJSFileType.180\shell\open\command'
+        $PhotoshopPath = $key.GetValue('').Split('"')[1]
+    }
 }
+$executable = Get-Item -LiteralPath $PhotoshopPath
+if ($executable.Name -ne 'Photoshop.exe' -or ($running.Count -eq 1 -and $running[0].Path -ne $executable.FullName)) {
+    throw 'Photoshop executable does not match the active instance.'
+}
+$v = $executable.VersionInfo
+$version = "$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)"
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    $supported = node --input-type=module -e "import { photoshopVersions } from './core/drawing/photoshop-host.mjs'; for (const v of photoshopVersions) console.log(v)"
+    if ($LASTEXITCODE -ne 0 -or $version -notin $supported) { throw "Unsupported Photoshop version $version." }
     $dir = node scripts/build.mjs $Mode
     if ($LASTEXITCODE -ne 0) { throw 'Probe build failed.' }
     $script = Get-Item -LiteralPath (Join-Path $dir 'probe.psjs')
@@ -28,6 +41,8 @@ try {
             if ($state.id -ne $script.Directory.Name) { throw 'Unexpected run ID.' }
             if ($state.status -eq 'failed') { throw $state.error }
             if ($state.status -eq 'completed') {
+                $actual = if ($Mode -eq 'inspect') { $state.version } else { $state.host.version }
+                if ($actual -ne $version) { throw 'Photoshop changed during the probe.' }
                 if ($Mode -eq 'a0') {
                     node scripts/analyze.mjs $state.id
                     if ($LASTEXITCODE -ne 0) { throw 'A0 verification failed.' }

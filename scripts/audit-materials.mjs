@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readPsd, initializeCanvas } from 'ag-psd'
 import { PNG } from 'pngjs'
+import { photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from '../adapters/identity.mjs'
 import { local, readSmall } from '../adapters/store.mjs'
 import { materialCase } from './material-case.mjs'
@@ -22,7 +23,7 @@ const sha = (b) => createHash('sha256').update(b).digest('hex')
 assert.equal(spec.id, id)
 assert.equal(typeof study, 'boolean')
 assert.ok(
-  host.host === '25.9.0' &&
+  photoshopVersions.includes(host.host) &&
     host.status === 'passed' &&
     host.originalUnchanged &&
     host.reopened &&

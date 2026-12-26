@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { variantViews, checkRig } from '../core/drawing/variants.mjs'
 import { sceneViews } from '../core/drawing/scene.mjs'
 import { checkScene } from '../core/drawing/scene-check.mjs'
+import { hostSource } from '../core/drawing/photoshop-host.mjs'
 import { runtime } from '../adapters/identity.mjs'
 import { inkEngine, tiledInk } from '../core/drawing/ink.mjs'
 import { createHash } from 'node:crypto'
@@ -222,6 +223,7 @@ export async function buildLive(label, spec) {
   const source = (path) => readFile(new URL('../apps/' + path, import.meta.url), 'utf8')
   const js = [
     'const study=' + JSON.stringify(study) + ';',
+    hostSource,
     'const geometry=(' + pathGeometry.toString() + ')();',
     ...(study.layers.some((l) => l.ink) ? [inkEngine.toString()] : []),
     ...(study.lighting ? [lightViews.toString()] : []),
@@ -246,7 +248,7 @@ export async function buildLive(label, spec) {
         manifestVersion: 5,
         id: 'local.psatelier.live',
         name: 'PS Atelier Live',
-        version: '0.31.2',
+        version: '0.32.0',
         main: 'index.html',
         host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
         entrypoints: [

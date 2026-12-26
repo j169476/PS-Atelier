@@ -39,7 +39,7 @@ The repository includes the two base skills above. Images, sample PSDs, brush pa
 
 ## Developer resources
 
-PS Atelier requires Node.js 22 or later. Native Photoshop features have been tested on Windows with Photoshop 25.9.0. The MCP server runs locally. Your client may send previews and tool results to the model.
+PS Atelier requires Node.js 22 or later. Native mode detects Photoshop 2024 (`25.9.0`) or 2027 (`28.0.0`) running on Windows. Start one version at a time and check `hostVersion` in `ps_capabilities`. The MCP server runs locally. Your client may send previews and tool results to the model.
 
 [Setup and verification](docs/WORKFLOW.en.md#quick-start) · [Studio panel](docs/STUDIO.en.md) · [Tool parameters](skills/ps-workbench/operations.md) · [Region algorithms](docs/REGION.en.md) · [Limits](docs/WORKFLOW.en.md#limits) · [Local data and security](SECURITY.en.md) · [Changelog](CHANGELOG.en.md)
 

@@ -2,6 +2,12 @@
 
 **简体中文** · [English](CHANGELOG.en.md)
 
+## 0.32.0 · 自动识别 Photoshop 2024 和 2027 · 2026-12-27
+
+- 原生模式自动识别 Windows 上单独运行的 Photoshop 2024（25.9.0）和 2027（28.0.0），核对 UXP 连接、插件数据目录和操作回执。
+- Studio 按宿主版本保存配对信息，兼容原有 2024 配对。中文版圆笔按版本校验，切换版本后需要重新查询画笔。
+- `node scripts/check-folio.mjs --native` 增加双画笔预览、参数恢复及版本一致性检查。详见[原生环境](docs/BRUSHES.md)和 [Studio 配对](docs/STUDIO.md)。
+
 ## 0.31.2 · 简化本地登记与交付 · 2026-12-26
 
 - 本地登记。选定 PNG 或 PSD 后，运行 `node scripts/folio.mjs enroll FILE` 即可计算 SHA-256 并登记独立工程。回执包含工程 ID 和复核过的源文件摘要。已有摘要或分区方案时仍用 `open FILE SHA256 [ATLAS]`。

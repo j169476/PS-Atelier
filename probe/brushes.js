@@ -1,5 +1,5 @@
 const presets = ['硬边圆', '硬边圆压力大小']
-// A conservative compatibility check against the options restored on 25.9 zh_CN.
+// Compare the restorable zh_CN pressure round options for this build.
 // Diameter is restored explicitly. This probe never sets foreground color.
 // A host returning the properties in a different order must be calibrated first.
 function compatible(options) {
@@ -8,7 +8,7 @@ function compatible(options) {
   delete copy.brush.diameter
   let checksum = 0
   for (const c of JSON.stringify(copy)) checksum = (checksum * 31 + c.charCodeAt(0)) >>> 0
-  return checksum === 1851853063
+  return checksum === { '25.9.0': 1851853063, '28.0.0': 3487111338 }[uxp.host.version]
 }
 const brushOptions = async () => (await property('tool')).currentToolOptions
 const setBrush = (name) => command({ _obj: 'select', _target: [{ _ref: 'brush', _name: name }] })

@@ -19,7 +19,7 @@ function studioController(config, folder) {
     const status = () => ({ id, host: host.version, proof })
     try {
       check(
-        host.version === '25.9.0' &&
+        photoshopVersions.includes(host.version) &&
           path(folder.nativePath) === config.data &&
           args.op === 'project' &&
           /^[a-f0-9-]{36}$/.test(unit)

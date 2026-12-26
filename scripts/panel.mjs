@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { z } from 'zod'
+import { hostSource, photoshopVersions } from '../core/drawing/photoshop-host.mjs'
 import nacl from 'tweetnacl'
 import { proofCodec } from '../adapters/retouch-proof.mjs'
 import { makeWire } from '../adapters/wire.mjs'
@@ -9,8 +9,8 @@ import { layout } from '../core/batch.mjs'
 import { pathGeometry } from '../core/drawing/path.mjs'
 import { outlineGeometry } from '../core/drawing/outline.mjs'
 import { strokeGeometry, widths, validTrial } from '../core/drawing/stroke.mjs'
-import { dpapi, pluginId, pluginData, port, profile, publicKey, runtime } from '../adapters/identity.mjs'
-import { projectStore, readSmall } from '../adapters/store.mjs'
+import { dpapi, pluginId, pluginData, port, profile, panelIdentity, runtime } from '../adapters/identity.mjs'
+import { projectStore } from '../adapters/store.mjs'
 import { ensure } from '../core/contracts.mjs'
 
 const args = process.argv.slice(2)
@@ -99,7 +99,7 @@ async function build() {
             : documents
               ? 'PS Atelier Workspace'
               : 'PS Atelier Reader',
-    version: '0.31.2',
+    version: '0.32.0',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [
@@ -141,11 +141,18 @@ async function build() {
     brushes,
     outlines,
     ...(documents || retouch || edition || project
-      ? { data: (await pluginData()).replaceAll('\\', '/') }
+      ? {
+          dataByHost: Object.fromEntries(
+            await Promise.all(
+              photoshopVersions.map(async (v) => [v, (await pluginData(v)).replaceAll('\\', '/')])
+            )
+          ),
+        }
       : {}),
   }
   const bundle = [
     'const config=' + JSON.stringify(config) + ';',
+    hostSource,
     'const nacl={}; (function(self,module){',
     await source('node_modules/tweetnacl/nacl-fast.js'),
     '})({crypto:crypto},{exports:nacl});',
@@ -199,12 +206,9 @@ async function build() {
 }
 async function pair() {
   const { dir, info } = await profile(arg)
-  const path = join(await pluginData(), 'identity.json')
-  const identity = z
-    .strictObject({ id: z.literal(info.id), server: z.literal(info.server), panel: publicKey })
-    .parse(JSON.parse(await readSmall(path, 2048)))
-  ensure(identity.panel !== info.server)
-  await save(join(dir, 'panel.pub'), identity.panel)
+  const matches = (await Promise.all(photoshopVersions.map((v) => panelIdentity(info, v)))).filter(Boolean)
+  ensure(matches.length === 1, 'STALE_BINDING')
+  await save(join(dir, 'panel.pub'), JSON.stringify(matches[0]))
   console.log('Paired ' + info.id)
 }
 try {
