@@ -65,6 +65,15 @@ npm.cmd run check:skill -- --metadata
 npm.cmd run check:skill -- --region
 ```
 
+## Working on a different file
+
+For the atelier backend, the operator can add `--workspace` and an existing absolute directory to the server arguments. Only enable this for a trusted local exchange directory. Without it, register a source with `node scripts/folio.mjs enroll FILE` and restart using the returned ID.
+
+1. Call `ps_capabilities`. Compare `isolated.sourceName`, digest, dimensions and `projectId`. Older copies may have an unknown source name. The initial copy has no session-relative file path. `desktop.hostDetected` checks the executable. With `--native`, explicitly request `ps_document` with `action="desktop"` for a timestamped read of the active document ID, name, dimensions, dirty state and file within the workspace. The desktop is never the edit target.
+2. Include the current `projectId`, `sessionId` and `revision` with each document action. Use `action="open", file="art/source.png"` or a saved RGB/8 PSD, optionally pinned by a SHA-256 `sha`. This registers an isolated copy of the disk file, excluding unsaved changes. Use forward slashes and existing folders. No links, hidden components or traversal. Call `status` for this session’s copies, then `select` with `targetId` to resume one. After either switch adopt the returned binding. Previous plans expire. The limit is 128 copies including the initial copy.
+3. Use a fresh UUID for `ps_plan.requestId`. A native batch can add editable RGB composite adjustment layers, for example `[{"type":"curves","name":"Tone","points":[[0,0],[96,111],[255,255]]},{"type":"levels","name":"Range","input":[10,245],"gamma":0.97,"output":[0,255]}]`. Curves take 2–16 byte pairs with increasing input. Levels use increasing byte ranges and gamma from 0.10 to 9.99 in hundredths. Check the scope, apply once, and require reopen evidence.
+4. Call `ps_export` with the latest binding, a fresh UUID `exportId` and optionally `file="art/output.psd"`. Check `published` for the decoded dimensions, layer count and digest. Existing files are protected. On unconfirmed output check disk before retrying. Opening that file again checks the saved PSD independently. Photoshop reopen evidence comes from the native edit.
+
 ## Limits
 
 - A flat image records visible pixels. Reconstruct hidden areas on separate layers so that inferred details remain distinguishable from the source.

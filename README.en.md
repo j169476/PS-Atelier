@@ -12,6 +12,7 @@ The table covers all backends. The active backend, launch options and project pe
 
 | Capability | Tools | What they do |
 | --- | --- | --- |
+| Working copies | `ps_document` · `ps_export` | In atelier, inspect desktop metadata explicitly with `--native`. Add `--workspace DIR` for relative PNG/PSD imports, switching and verified fresh PSD exports. |
 | Discovery | `ps_capabilities` · `ps_help` | List operations, permissions and parameter definitions. |
 | Documents and layers | `ps_document` · `ps_inspect` | Manage working copies and inspect documents, layers and groups. |
 | Preview and measurement | `ps_view` · `ps_preview` · `ps_measure` | View composites, individual layers and crops. Sample colors and measure distances. |

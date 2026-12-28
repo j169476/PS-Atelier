@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 0.33.0 · File binding and tone adjustments · 2026-12-28
+
+- Separate desktop metadata from the isolated working copy. Enable relative PNG/PSD import, switching and verified no-overwrite PSD publication with `--workspace`.
+- Explain request UUIDs. Invalidate plans across switches and preserve the enrolled source name for new projects.
+- Add native RGB curves and levels. Check saved settings after reopening the PSD, leave mask mode on the disposable copy, restore changed foreground and background colors and verify the original tool state.
+
 ## 0.32.0 · Automatic detection of Photoshop 2024 and 2027 · 2026-12-27
 
 - Native mode detects one running instance of Photoshop 2024 (25.9.0) or 2027 (28.0.0) on Windows and checks the UXP connection, plugin data folder and receipts.

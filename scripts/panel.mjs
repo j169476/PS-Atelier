@@ -99,7 +99,7 @@ async function build() {
             : documents
               ? 'PS Atelier Workspace'
               : 'PS Atelier Reader',
-    version: '0.32.0',
+    version: '0.33.0',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [

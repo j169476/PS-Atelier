@@ -23,7 +23,7 @@ const source = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8'
 const manifest = {
   manifestVersion: 5,
   id: 'local.psatelier.qa' + id.slice(4, 12),
-  version: '0.32.0',
+  version: '0.33.0',
   name: brush ? 'Atelier brush QA' : 'Atelier path QA',
   main: 'index.html',
   host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],

@@ -65,6 +65,15 @@ npm.cmd run check:skill -- --metadata
 npm.cmd run check:skill -- --region
 ```
 
+## 切换工作副本
+
+在 atelier 后端启动参数中添加 `--workspace` 和一个已存在的绝对目录，即可启用文件交换。只选择可信的本机目录。未配置时可用 `node scripts/folio.mjs enroll FILE` 登记后携带新 ID 重启服务。
+
+1. 用 `ps_capabilities` 核对 `isolated.sourceName`、摘要、尺寸及 `projectId`。旧工程可能没有来源文件名，初始工程没有当前会话的相对路径。`desktop.hostDetected` 表示检测到宿主进程。开启 `--native` 后，可用 `ps_document` 的 `action="desktop"` 明确读取桌面前台文档的时间、ID、名称、尺寸、未保存状态及目录内路径。所有修改都指向隔离副本。
+2. 每次文档操作携带当前 `projectId`、`sessionId`、`revision`。用 `action="open", file="art/source.png"` 复制磁盘文件，也支持已保存的 RGB 八位 PSD，可用 `sha` 锁定 SHA-256。不会带入未保存的内容。相对路径使用正斜杠，目录须已存在，拒绝链接、隐藏路径及越界。`status` 列出本会话副本，`select` 配合 `targetId` 切回其中一份。切换后采用新绑定，旧计划失效。含初始工程共可使用 128 份副本。
+3. `ps_plan.requestId` 使用新 UUID。原生批次可以创建可编辑的 RGB 复合通道调整层，例如 `[{"type":"curves","name":"Tone","points":[[0,0],[96,111],[255,255]]},{"type":"levels","name":"Range","input":[10,245],"gamma":0.97,"output":[0,255]}]`。曲线接受 2 至 16 个八位整数点，横坐标递增。色阶端点递增，伽马范围 0.10 至 9.99，最多两位小数。核对范围后只提交一次，检查原生重开记录。
+4. `ps_export` 携带最新绑定、新 UUID 格式的 `exportId`，可加 `file="art/output.psd"`。从 `published` 核对解码尺寸、图层数及摘要。禁止覆盖已有文件，结果未确认时先检查磁盘。再次打开该路径可独立解析 PSD。Photoshop 重开的证据来自原生编辑回执。
+
 ## 工作边界
 
 - 平面图只能确定可见像素。被遮挡的区域需要补画，建议保留单独图层，区分原有细节和推测内容。

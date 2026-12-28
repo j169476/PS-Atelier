@@ -8,7 +8,7 @@ import { runtime } from '../adapters/identity.mjs'
 import { bindResume, readResume } from './resume.mjs'
 
 export async function qaBundle(test, spec, files = {}) {
-  if (!['resume', 'bench', 'recover', 'soften', 'swatch', 'native'].includes(test))
+  if (!['resume', 'bench', 'recover', 'soften', 'swatch', 'native', 'desktop'].includes(test))
     throw Error('UNKNOWN_TEST')
   const id = 'lab-' + randomUUID(),
     dir = join(runtime, id)
@@ -38,7 +38,7 @@ export async function qaBundle(test, spec, files = {}) {
     manifestVersion: 5,
     id: 'local.psatelier.q' + id.slice(4, 17).replaceAll('-', ''),
     name: 'PS Atelier ' + test,
-    version: '0.32.0',
+    version: '0.33.0',
     main: 'index.html',
     host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
     entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Atelier QA' } }],

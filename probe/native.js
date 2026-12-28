@@ -1,6 +1,22 @@
 const input = await u.storage.localFileSystem.getPluginFolder()
 const path = (x) => String(x).replace(/\\/g, '/')
 const px = (n) => ({ _unit: 'pixelsUnit', _value: n })
+function adjustmentType(o) {
+  if (o.type === 'brightness')
+    return { _obj: 'brightnessEvent', brightness: o.brightness, contrast: o.contrast, useLegacy: false }
+  const channel = { _ref: 'channel', _enum: 'channel', _value: 'composite' }
+  const presetKind = { _enum: 'presetKindType', _value: 'presetKindCustom' }
+  if (o.type === 'curves') {
+    const curve = o.points.map(([horizontal, vertical]) => ({ _obj: 'paint', horizontal, vertical }))
+    return { _obj: 'curves', presetKind, adjustment: [{ _obj: 'curvesAdjustment', channel, curve }] }
+  }
+  check(o.type === 'levels', 'INVALID_ADJUSTMENT')
+  return {
+    _obj: 'levels',
+    presetKind,
+    adjustment: [{ _obj: 'levelsAdjustment', channel, input: o.input, gamma: o.gamma, output: o.output }],
+  }
+}
 function line(points) {
   const s = new app.SubPathInfo()
   s.closed = false
@@ -67,6 +83,15 @@ async function marks(doc, l, o) {
   } finally {
     im.dispose()
   }
+}
+// Closing the last document can leave a transient tool revision. Only observe
+// the host here, and still require an exact match with the original snapshot.
+async function toolRestored(initial) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((done) => setTimeout(done, 100))
+    if ((await controller.snapshot()).revision === initial.revision) return true
+  }
+  return false
 }
 async function execute(ctx) {
   const before = state(),
@@ -214,18 +239,23 @@ async function execute(ctx) {
         await preset(doc, o, null, pin)
         check((await marks(doc, l, o)).digest !== info.beforeDigest, 'NO_MARK')
       }
-    } else if (o.type === 'brightness') {
+    } else if (o.type === 'brightness' || o.type === 'curves' || o.type === 'levels') {
       await run({
         _obj: 'make',
         _target: [{ _ref: 'adjustmentLayer' }],
         using: {
           _obj: 'adjustmentLayer',
           name: o.name,
-          type: { _obj: 'brightnessEvent', brightness: o.brightness, contrast: o.contrast, useLegacy: false },
+          type: adjustmentType(o),
         },
       })
       l = doc.activeLayers[0]
       await top(l, o)
+      // Photoshop can focus the new layer mask and retain its grayscale
+      // swatches on close. Leave our disposable RGB document on the composite.
+      guard()
+      await run({ _obj: 'select', _target: [{ _ref: 'channel', _enum: 'channel', _value: 'RGB' }] })
+      guard()
     } else {
       l = await doc.createLayer({ name: o.name })
       await top(l, o)
@@ -281,12 +311,16 @@ async function execute(ctx) {
         opacity: l.opacity,
         blend: l.blendMode,
         bounds: [b.left, b.top, b.right, b.bottom],
-        ...(o.points ? await marks(doc, l, o) : {}),
+        ...(o.box ? await marks(doc, l, o) : {}),
       })
     }
     return rows
   }
   const initialTool = await controller.snapshot()
+  const foreground = app.foregroundColor,
+    background = app.backgroundColor
+  const fg = foreground.rgb.hexValue,
+    bg = background.rgb.hexValue
   try {
     check(photoshopVersions.includes(u.host.version), 'HOST_VERSION')
     const brushes = spec.ops.filter((o) => o.type === 'preset')
@@ -423,7 +457,12 @@ async function execute(ctx) {
   } finally {
     await close()
     log.originalsIntact = state() === before
-    log.restored = log.restored !== false && (await controller.snapshot()).revision === initialTool.revision
+    if (log.originalsIntact && spec.ops.some((o) => ['brightness', 'curves', 'levels'].includes(o.type))) {
+      if (app.foregroundColor.rgb.hexValue !== fg) app.foregroundColor = foreground
+      if (app.backgroundColor.rgb.hexValue !== bg) app.backgroundColor = background
+    }
+    log.restored = log.restored !== false && (await toolRestored(initialTool))
+    log.originalsIntact = log.originalsIntact && state() === before
   }
   check(log.originalsIntact, 'DOCUMENT_DRIFT')
 }

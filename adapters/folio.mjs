@@ -7,6 +7,9 @@ import { sample, view, selectionSchema, warpSchema, repairSchema } from '../core
 import { loadSet } from './brush-library.mjs'
 import { brushProtocol } from './brushes.mjs'
 import { nativeEdit, nativeOps } from './native-edit.mjs'
+import { runNative } from './native-brushes.mjs'
+import { qaBundle } from '../scripts/resume-probe.mjs'
+import { exchange } from './folio-files.mjs'
 import { editRaster, implementsEdit, target } from './folio-edit.mjs'
 import { full, bounds, composite, diff, png, deliver } from './folio-psd.mjs'
 import { local, readSmall } from './store.mjs'
@@ -30,12 +33,23 @@ import {
 const step = z.int().min(0).max(99999),
   point = z.tuple([z.int().min(0), z.int().min(0)])
 const binding = { projectId: uid, sessionId: uid, revision: stamp }
+const filename = z.string().min(1).max(512)
 const viewport = { ...binding, planId: uid.optional(), layer: z.int().positive().optional() }
 const box = z.strictObject({ left: z.int(), top: z.int(), right: z.int(), bottom: z.int() })
 const tools = {
   ps_capabilities: [
-    'Check the current isolated folio, revision, session, budgets and available operations.',
+    'Check isolated folio identity, desktop read availability, workspace and operations. No Photoshop document is a write target.',
     {},
+  ],
+  ps_document: [
+    'Use current binding. status lists session copies. desktop explicitly reads active Photoshop metadata. open copies a workspace PNG/PSD by relative file. select switches to a known copy by targetId. Refresh binding after switching.',
+    {
+      ...binding,
+      action: z.enum(['status', 'desktop', 'open', 'select']),
+      file: filename.optional(),
+      sha: stamp.optional(),
+      targetId: uid.optional(),
+    },
   ],
   ps_help: [
     'Get a single operation schema. No arguments shows available topic names.',
@@ -64,7 +78,7 @@ const tools = {
     { ...viewport, points: z.array(point).min(1).max(64), radius: z.int().min(0).max(64).default(0) },
   ],
   ps_plan: [
-    'Plan a typed batch. See ps_help for one operation. Use exactly one of edits, native, restore or hand. Native edits switch to the preserved PSD mode on apply.',
+    'Plan with a fresh UUID requestId. See ps_help. Use one of edits, native, restore or hand. Native edits switch to the preserved PSD mode on apply.',
     {
       ...binding,
       requestId: uid,
@@ -89,8 +103,8 @@ const tools = {
   ps_job: ['Resolve an interrupted request. Never replay an unknown operation.', { requestId: uid }],
   ps_checkpoint: ['Read revision and proof at a recorded step.', { ...binding, step }],
   ps_export: [
-    'Write a fresh export directory. Raster state adds a selected hand-paint layer. Native state preserves the saved PSD.',
-    { ...binding, exportId: uid },
+    'Write a fresh export directory using a UUID exportId. Optional file publishes a new relative workspace PSD with decoded verification. Never overwrites.',
+    { ...binding, exportId: uid, file: filename.optional() },
   ],
 }
 const schemas = Object.fromEntries(Object.entries(tools).map(([k, [, shape]]) => [k, z.strictObject(shape)]))
@@ -190,8 +204,11 @@ const operationExamples = {
   meta: { type: 'meta', id: 2, opacity: 65 },
   native: [{ type: 'brightness', name: 'Value', brightness: 10, contrast: 0 }],
 }
-export async function folioProtocol(projectId, { base, native = false, slot } = {}) {
-  const dir = baseFor(projectId, base),
+export async function folioProtocol(projectId, { base, native = false, slot, workspace } = {}) {
+  const files = workspace ? await exchange(workspace) : null
+  const copies = new Map([[projectId, null]])
+  let desktop = null
+  let dir = baseFor(projectId, base),
     sessionId = randomUUID()
   await local(dir)
   demand((await head(dir)).projectId === projectId, 'WRONG_PROJECT')
@@ -225,6 +242,30 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
       if (name === 'ps_capabilities') {
         const wait = await pending(dir)
         return ok({
+          isolated: {
+            projectId,
+            file: copies.get(projectId),
+            sourceName: r.sourceName ?? null,
+            sourceSha256: r.source,
+            target: 'folio-copy',
+          },
+          desktop: {
+            writeTarget: false,
+            enabled: native,
+            hostDetected: false,
+            lastRead: desktop,
+            refresh: native ? 'ps_document desktop' : null,
+          },
+          documents: {
+            actions: ['status', ...(native ? ['desktop'] : []), ...(files ? ['open', 'select'] : [])],
+            workspace: files?.root ?? null,
+            exportFile: !!files,
+            overwrite: false,
+            import: files
+              ? 'ps_document open with a relative .png or .psd file and optional sha'
+              : 'Operator: node scripts/folio.mjs enroll FILE then restart with --run PROJECT_ID, or configure --workspace DIR.',
+          },
+          idFormat: 'UUID for requestId and exportId',
           kind: doc.kind,
           width: doc.width,
           height: doc.height,
@@ -245,13 +286,17 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
                 )
               : [],
           maxEdge: 2048,
+          maxPreviewEdge: 2048,
+          maxInputEdge: 8192,
         })
       }
       if (name === 'ps_help') {
         if (!a.topic)
           return ok({
             topics: Object.keys(catalog),
-            workflow: 'bind, inspect, plan, view raster candidate, apply once, query job, export',
+            workflow:
+              'ps_capabilities, optional ps_document, inspect, plan, view raster candidate, apply once, query job, export',
+            ids: 'Use fresh UUIDs for requestId and exportId. Reuse the plan requestId for apply and job.',
             limits: { edits: 64, strokes: 2048, preview: 2048, expiresSeconds: 300 },
           })
         demand(Object.hasOwn(catalog, a.topic), 'UNKNOWN_TOPIC')
@@ -259,6 +304,9 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
           schema: json(catalog[a.topic]),
           example: operationExamples[a.topic],
           note: {
+            ps_document:
+              'Use projectId, sessionId and revision from ps_capabilities. open and select require --workspace. Only the isolated copy can be edited. desktop requires --native.',
+            ps_plan: 'requestId must be a fresh UUID. Native plans preview scope only.',
             strokes: 'Each step needs its own ink.id within the batch.',
             mask: 'alpha follows the current masked silhouette. Use null to remove a mask.',
             ps_job: 'Pass only requestId, without the session binding.',
@@ -268,6 +316,67 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
       if (name === 'ps_job') return ok(await request(dir, a.requestId, r.step))
       demand(a.projectId === projectId && a.sessionId === sessionId, 'STALE_BINDING')
       demand(a.revision === r.revision, 'STALE_REVISION')
+      if (name === 'ps_document') {
+        demand(
+          (a.action === 'open') === !!a.file &&
+            (!a.sha || !!a.file) &&
+            (a.action === 'select') === !!a.targetId,
+          'INVALID_ARGUMENT'
+        )
+        if (a.action === 'status')
+          return ok({ copies: [...copies].map(([id, file]) => ({ projectId: id, file })) })
+        if (a.action === 'desktop') {
+          demand(native, 'NATIVE_DISABLED')
+          const log = await runNative(await qaBundle('desktop', {}), {}, 40)
+          const d = log.document
+          desktop = {
+            checkedAt: new Date().toISOString(),
+            hostVersion: log.host,
+            active: d
+              ? {
+                  id: d.id,
+                  name: d.name,
+                  dirty: d.dirty,
+                  width: d.width,
+                  height: d.height,
+                  file: files?.desktopFile(d.path) ?? null,
+                }
+              : null,
+          }
+          return ok({ desktop, writeTarget: 'folio-copy' })
+        }
+        demand(files, 'WORKSPACE_DISABLED')
+        await idle()
+        if (a.action === 'open') demand(copies.size < 128, 'SESSION_LIMIT')
+        else demand(copies.has(a.targetId), 'UNKNOWN_COPY')
+        const ready = async () => {
+          await idle()
+          demand((await head(dir)).revision === r.revision, 'STALE_REVISION')
+          check()
+        }
+        const id = a.file ? (await files.open(a.file, a.sha, base, ready)).projectId : a.targetId
+        const next = baseFor(id, base)
+        await local(next)
+        const rec = await head(next)
+        demand(rec.projectId === id, 'WRONG_PROJECT')
+        demand(!(await pending(next)), 'PENDING_JOB')
+        await ready()
+        if (a.file) copies.set(id, a.file)
+        dir = next
+        projectId = id
+        sessionId = randomUUID()
+        plan = null
+        return ok({
+          revision: rec.revision,
+          file: copies.get(id),
+          sourceSha256: rec.source,
+          kind: rec.doc.kind,
+          width: rec.doc.width,
+          height: rec.doc.height,
+          layers: rec.doc.layers.length,
+          writeTarget: 'folio-copy',
+        })
+      }
       if (name === 'ps_checkpoint') {
         demand(a.step <= r.step, 'INVALID_STEP')
         return ok({ checkpoint: summary(await readStep(dir, a.step)) })
@@ -422,6 +531,7 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
             projectId,
             requestId: a.requestId,
             source: r.source,
+            sourceName: r.sourceName,
             doc: draft,
             proof,
           })
@@ -432,6 +542,10 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
         }
       }
       demand(name === 'ps_export', 'UNSUPPORTED_TOOL')
+      if (a.file) {
+        demand(files, 'WORKSPACE_DISABLED')
+        await files.preflight(a.file)
+      }
       const dest = join(dir, 'export-' + a.exportId)
       await mkdir(dest)
       const file = join(dest, 'master.psd')
@@ -458,6 +572,8 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
         exportId: a.exportId,
       }
       await writeFile(join(dest, 'verified.json'), JSON.stringify(info), { flag: 'wx', flush: true })
+      check()
+      if (a.file) info.published = await files.publish(file, a.file, info.sha, check)
       return ok({ verified: true, ...info })
     } catch (e) {
       if (started)
@@ -476,10 +592,17 @@ export async function folioProtocol(projectId, { base, native = false, slot } = 
             status: 'error',
             code: 'INVALID_ARGUMENT',
             field: e.issues[0]?.path?.join('.').slice(0, 128),
+            ...(e.issues[0]?.format === 'uuid' ? { expected: 'UUID' } : {}),
           },
         }
       return fail(
-        e.code === 'EEXIST' ? 'CONFLICT' : /^[A-Z_]{2,48}$/.test(e.message) ? e.message : 'UNVERIFIED'
+        e.code === 'EEXIST'
+          ? 'CONFLICT'
+          : e.code === 'ENOENT'
+            ? 'FILE_NOT_FOUND'
+            : /^[A-Z_]{2,48}$/.test(e.message)
+              ? e.message
+              : 'UNVERIFIED'
       )
     } finally {
       busy = false

@@ -12,6 +12,7 @@ PS Atelier 让 **Codex 通过 MCP 连接本机的 Adobe Photoshop**。Codex 通�
 
 | 能力 | 工具 | 功能 |
 | --- | --- | --- |
+| 工作副本 | `ps_document` · `ps_export` | atelier 后端启用 `--native` 可单独查询桌面文档。加 `--workspace DIR` 可按相对路径导入 PNG、PSD，切换副本和导出已校验的新 PSD。 |
 | 能力查询 | `ps_capabilities` · `ps_help` | 查询可用操作、权限和参数定义 |
 | 文档与图层 | `ps_document` · `ps_inspect` | 管理工作副本，读取文档、图层和分组结构 |
 | 预览与测量 | `ps_view` · `ps_preview` · `ps_measure` | 查看合成、单层和局部区域，取色或测距 |

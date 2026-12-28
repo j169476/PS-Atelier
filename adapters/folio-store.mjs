@@ -1,9 +1,20 @@
-// Immutable revisions. Only the operator supplies paths, never an MCP client.
+// Immutable revisions. Inputs are enrolled locally or scoped by folio-files.
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, constants } from 'node:fs'
-import { readFile, writeFile, mkdir, open, rename, readdir, copyFile, stat, realpath } from 'node:fs/promises'
+import {
+  readFile,
+  writeFile,
+  mkdir,
+  open,
+  rename,
+  readdir,
+  copyFile,
+  stat,
+  realpath,
+  rm,
+} from 'node:fs/promises'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
-import { join, dirname, resolve, extname } from 'node:path'
+import { join, dirname, resolve, extname, basename } from 'node:path'
 import { PNG } from 'pngjs'
 import { readPsd, initializeCanvas } from 'ag-psd'
 import { z } from 'zod'
@@ -190,8 +201,22 @@ export async function register(file, options = {}) {
   if (sha) demand(digest === sha, 'STALE_SOURCE')
   const projectId = randomUUID(),
     dir = baseFor(projectId, base)
-  await mkdir(dir, { recursive: true })
-  await local(dir)
+  await mkdir(base, { recursive: true })
+  await local(base)
+  await mkdir(dir)
+  try {
+    await local(dir)
+    const result = await enrollCopy(dir, path, projectId, digest, atlas)
+    await options.beforeCommit?.()
+    return result
+  } catch (error) {
+    // Only this invocation's unpublished UUID folder can be removed.
+    await local(dir)
+    await rm(dir, { recursive: true })
+    throw error
+  }
+}
+async function enrollCopy(dir, path, projectId, digest, atlas) {
   let doc
   if (extname(path).toLowerCase() === '.psd') {
     demand(!atlas, 'PNG_REQUIRED')
@@ -237,6 +262,7 @@ export async function register(file, options = {}) {
   const rev = await publish(dir, null, {
     projectId,
     source: digest,
+    sourceName: basename(path),
     requestId: randomUUID(),
     doc: await persist(dir, doc),
   })
@@ -337,6 +363,7 @@ export async function fork(dir, from, base = root) {
   const r = await publish(dest, null, {
     projectId,
     source: from.source,
+    sourceName: from.sourceName,
     requestId: randomUUID(),
     forkedFrom: from.revision,
     doc,

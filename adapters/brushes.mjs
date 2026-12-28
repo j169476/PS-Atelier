@@ -134,6 +134,8 @@ export function brushProtocol({ slot, native = false, project, load = loadSet, b
         if (project) {
           const result = await project.call(name, raw, signal)
           if (result.data.status === 'ok') Object.assign(result.data, { brushSources: sources }, hostInfo)
+          if (project.folio && result.data.desktop)
+            result.data.desktop.hostDetected = Boolean(hostInfo.hostVersion)
           return result
         }
         z.strictObject({}).parse(raw)

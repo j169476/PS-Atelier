@@ -38,7 +38,7 @@ const manifest = {
   manifestVersion: 5,
   id: plugin,
   name: 'PS Atelier · Range QA',
-  version: '0.32.0',
+  version: '0.33.0',
   main: 'index.html',
   host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
   entrypoints: [{ type: 'panel', id: 'qa', label: { default: 'Range QA' } }],

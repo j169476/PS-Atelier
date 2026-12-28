@@ -248,7 +248,7 @@ export async function buildLive(label, spec) {
         manifestVersion: 5,
         id: 'local.psatelier.live',
         name: 'PS Atelier Live',
-        version: '0.32.0',
+        version: '0.33.0',
         main: 'index.html',
         host: [{ app: 'PS', minVersion: '25.9.0', data: { apiVersion: 2 } }],
         entrypoints: [

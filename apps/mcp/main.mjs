@@ -4,12 +4,26 @@ import { encode, serve } from './server.mjs'
 
 try {
   const {
-    values: { backend, pixels, run, photoshop, pair, documents, paint, before, after, shelf, native },
+    values: {
+      backend,
+      pixels,
+      run,
+      photoshop,
+      pair,
+      documents,
+      paint,
+      before,
+      after,
+      shelf,
+      native,
+      workspace,
+    },
   } = parseArgs({
     options: {
       backend: { type: 'string', default: 'mock' },
       pixels: { type: 'string', default: 'none' },
       run: { type: 'string' },
+      workspace: { type: 'string' },
       photoshop: { type: 'string' },
       pair: { type: 'string' },
       before: { type: 'string' },
@@ -21,6 +35,7 @@ try {
     },
   })
   if (!['none', 'region', 'full'].includes(pixels)) throw Error()
+  if (workspace !== undefined && (backend !== 'atelier' || !workspace)) throw Error()
   if ((documents || paint) && backend !== 'panel') throw Error()
   if (
     shelf !== undefined &&
@@ -32,7 +47,7 @@ try {
   if (backend !== 'study' && (before !== undefined || after !== undefined)) throw Error()
   if (backend === 'atelier' && pixels === 'region' && run && pair === undefined && photoshop === undefined) {
     const { folioProtocol } = await import('../../adapters/folio.mjs')
-    protocol = await folioProtocol(run, { slot: shelf, native })
+    protocol = await folioProtocol(run, { slot: shelf, native, workspace })
     host = {}
   } else if (
     backend === 'brushes' &&

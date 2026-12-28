@@ -18,6 +18,8 @@ const points = z
   .min(2)
   .max(128)
 const move = z.int().min(-4096).max(4096).default(0)
+const tone = z.int().min(0).max(255)
+const toneRange = z.tuple([tone, tone]).refine(([lo, hi]) => lo < hi, 'LEVELS_ORDER')
 const meta = {
   name: label,
   opacity: z.int().min(1).max(100).optional(),
@@ -55,6 +57,30 @@ const operation = z.discriminatedUnion('type', [
     ...meta,
     brightness: z.int().min(-150).max(150),
     contrast: z.int().min(-50).max(100),
+  }),
+  z.strictObject({
+    type: z.literal('curves'),
+    ...meta,
+    points: z
+      .array(z.tuple([tone, tone]))
+      .min(2)
+      .max(16)
+      .refine((p) => p.every(([x], i) => !i || x > p[i - 1][0]), 'CURVE_ORDER')
+      .describe('RGB composite [input, output] pairs in increasing input order, independent of canvas size.'),
+  }),
+  z.strictObject({
+    type: z.literal('levels'),
+    ...meta,
+    input: toneRange.describe('RGB composite [black, white] input levels in increasing order.'),
+    // PSD levl records store midtone gamma in hundredths.
+    gamma: z
+      .number()
+      .min(0.1)
+      .max(9.99)
+      .multipleOf(0.01)
+      .refine((v) => Math.round(v * 100) / 100 === v, 'GAMMA_PRECISION')
+      .default(1),
+    output: toneRange.default([0, 255]).describe('Increasing [black, white] output levels.'),
   }),
   z.strictObject({
     type: z.literal('smartBlur'),
@@ -108,6 +134,9 @@ function inventory(ls, path = [], rows = []) {
       blend: l.blendMode,
       mask: !!l.mask,
       smart: !!l.placedLayer,
+      toneSha: ['curves', 'levels'].includes(l.adjustment?.type)
+        ? sha(JSON.stringify([l.adjustment.type, l.adjustment.channels, l.adjustment.values]))
+        : undefined,
     })
     if (l.children) inventory(l.children, [...path, l.name], rows)
   }
@@ -145,7 +174,7 @@ export function planNative(bytes, request) {
       if (o.feather && masked.has(o.source)) o.reuseMask = true
       masked.add(o.name)
     }
-    if (o.points) o.box = bounds(o, width, height)
+    if (o.points && o.type !== 'curves') o.box = bounds(o, width, height)
     available.push(o.name)
   }
   return { rows, spec: { width, height, ops }, sourceSha: sha(bytes) }
@@ -178,6 +207,36 @@ function verifyLayer(o, l) {
       'ADJUSTMENT_DRIFT'
     )
     return { brightness: a.brightness, contrast: a.contrast }
+  }
+  if (o.type === 'curves' || o.type === 'levels') {
+    const a = l.adjustment
+    demand(!l.clipping && a?.type === o.type && Array.isArray(a.channels), 'ADJUSTMENT_DRIFT')
+    if (o.type === 'curves') {
+      const [composite, ...others] = a.channels
+      demand(
+        composite?.length === o.points.length &&
+          composite.every(({ input, output }, i) => input === o.points[i][0] && output === o.points[i][1]) &&
+          others.every(
+            (c) =>
+              !c.length || (c.length === 2 && c.every((p, i) => p.input === i * 255 && p.output === p.input))
+          ),
+        'ADJUSTMENT_DRIFT'
+      )
+      return { points: composite.map(({ input, output }) => [input, output]) }
+    }
+    // ag-psd removes trailing identity levels records, including the composite for a neutral layer.
+    demand(a.channels.length <= 1, 'ADJUSTMENT_DRIFT')
+    const c = a.channels[0]
+    const input = c ? [c.shadowInput, c.highlightInput] : [0, 255]
+    const output = c ? [c.shadowOutput, c.highlightOutput] : [0, 255]
+    const gamma = c ? c.midtoneInput : 1
+    demand(
+      gamma === o.gamma &&
+        input.every((v, i) => v === o.input[i]) &&
+        output.every((v, i) => v === o.output[i]),
+      'ADJUSTMENT_DRIFT'
+    )
+    return { input, gamma, output }
   }
   if (o.feather) {
     demand(l.mask && !l.mask.disabled && l.mask.userMaskFeather === o.feather, 'MASK_DRIFT')
@@ -212,7 +271,7 @@ export function verifyNative(plan, bytes, log) {
     const l = additions[i],
       item = log.results[i]
     demand(
-      l?.id === item.id && item.type === o.type && item.name === o.name && (!o.points || item.pixels > 0),
+      l?.id === item.id && item.type === o.type && item.name === o.name && (!o.box || item.pixels > 0),
       'REOPEN_DRIFT'
     )
     if (o.type === 'smudge') demand(item.beforeDigest && item.beforeDigest !== item.digest, 'NO_MARK')
